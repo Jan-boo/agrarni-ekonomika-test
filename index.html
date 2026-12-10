@@ -1,0 +1,2300 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ekonomika agrárního sektoru – Trénink & Simulátor zkoušky</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --surface: #ffffff;
+      --surface-alt: #f8faf9;
+      --border: #dce5df;
+      --text: #1b2a22;
+      --text-muted: #5a6d62;
+      --primary: #1f6e43;
+      --primary-hover: #175433;
+      --primary-light: #e8f5ee;
+      --accent: #2b7de9;
+      --accent-light: #ebf3fe;
+      --success: #198754;
+      --success-bg: #e7f6ee;
+      --danger: #dc3545;
+      --danger-bg: #fdebec;
+      --warning: #d97706;
+      --warning-bg: #fef5e7;
+      --shadow: 0 8px 24px rgba(17, 38, 26, 0.07);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: linear-gradient(135deg, #164e30 0%, #1f6e43 60%, #2a8553 100%);
+      color: #fff;
+      padding: 18px 24px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      background: rgba(255,255,255,0.16);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      opacity: 0.85;
+    }
+
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: rgba(255,255,255,0.16);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill.timer-warn {
+      background: #dc3545;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.75; }
+    }
+
+    main {
+      max-width: 1040px;
+      width: 100%;
+      margin: 28px auto;
+      padding: 0 18px;
+      flex: 1;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 26px;
+      margin-bottom: 22px;
+    }
+
+    .hidden { display: none !important; }
+
+    h2 {
+      font-size: 1.35rem;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 0.94rem;
+      margin-bottom: 20px;
+    }
+
+    /* Setup Grid */
+    .setup-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 22px;
+    }
+
+    @media (max-width: 820px) {
+      .setup-grid { grid-template-columns: 1fr; }
+    }
+
+    .section-label {
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .topic-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .topic-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 15px;
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      background: var(--surface-alt);
+    }
+
+    .topic-item:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .topic-item input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .topic-info strong {
+      display: block;
+      font-size: 0.96rem;
+      color: var(--text);
+    }
+
+    .topic-info span {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    .option-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 15px;
+      margin-bottom: 14px;
+    }
+
+    .radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .radio-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 0.92rem;
+      transition: 0.15s;
+    }
+
+    .radio-card:hover { border-color: var(--primary); }
+    .radio-card input { accent-color: var(--primary); width: 17px; height: 17px; }
+
+    .timer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .switch-label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 0.93rem;
+      cursor: pointer;
+    }
+
+    .switch-label input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+    }
+
+    .timer-input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .timer-input-wrap input[type="number"] {
+      width: 76px;
+      padding: 6px 10px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--primary); background: var(--primary-light); }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-accent:hover { background: #1e67c8; }
+
+    .btn-sm {
+      padding: 7px 13px;
+      font-size: 0.84rem;
+      border-radius: 8px;
+    }
+
+    .btn-lg {
+      padding: 14px 28px;
+      font-size: 1.03rem;
+      width: 100%;
+    }
+
+    .action-bar {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 18px;
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      background: #e2ebe5;
+      height: 8px;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+
+    .progress-fill {
+      background: var(--primary);
+      height: 100%;
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    /* Question styling */
+    .q-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .badge-mode {
+      background: var(--accent-light);
+      color: var(--accent);
+    }
+
+    .q-title {
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+
+    .q-text {
+      font-size: 0.98rem;
+      color: var(--text);
+      margin-bottom: 16px;
+      white-space: pre-line;
+    }
+
+    /* Data Table for Excel */
+    .table-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 18px;
+      overflow-x: auto;
+    }
+
+    .table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .table-header span {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+
+    table.data-table th, table.data-table td {
+      border: 1px solid var(--border);
+      padding: 7px 10px;
+      text-align: left;
+    }
+
+    table.data-table th {
+      background: #eef4f0;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    table.data-table td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 500;
+    }
+
+    /* Options ABCD */
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 680px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
+
+    .option-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      padding: 14px 16px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background: #fff;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      font-size: 0.96rem;
+      color: var(--text);
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .option-btn:disabled { cursor: default; }
+
+    .opt-letter {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .option-btn.correct {
+      border-color: var(--success);
+      background: var(--success-bg);
+    }
+    .option-btn.correct .opt-letter {
+      background: var(--success);
+      color: #fff;
+      border-color: var(--success);
+    }
+
+    .option-btn.wrong {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+    }
+    .option-btn.wrong .opt-letter {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+
+    /* Explanation box */
+    .feedback-box {
+      margin-top: 20px;
+      border-radius: 12px;
+      padding: 18px 20px;
+      border-left: 5px solid var(--primary);
+      background: var(--surface-alt);
+    }
+
+    .feedback-box.is-correct {
+      border-left-color: var(--success);
+      background: var(--success-bg);
+    }
+
+    .feedback-box.is-wrong {
+      border-left-color: var(--danger);
+      background: var(--danger-bg);
+    }
+
+    .feedback-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      margin-bottom: 8px;
+    }
+
+    .formula-block {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 14px;
+      margin-top: 10px;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.86rem;
+      color: #163a27;
+      overflow-x: auto;
+    }
+
+    .formula-block div { margin-bottom: 4px; }
+    .formula-block div:last-child { margin-bottom: 0; }
+
+    /* Cost Classifier Mini-tool */
+    .classifier-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .cost-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cost-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .tag-btn {
+      padding: 5px 11px;
+      border-radius: 7px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tag-btn.active-direct {
+      background: #1f6e43;
+      color: #fff;
+      border-color: #1f6e43;
+    }
+
+    .tag-btn.active-indirect {
+      background: #2b7de9;
+      color: #fff;
+      border-color: #2b7de9;
+    }
+
+    /* Summary stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    @media (max-width: 720px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .stat-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 15px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .stat-lbl {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .export-panel {
+      background: linear-gradient(135deg, #eef6f1 0%, #ebf3fe 100%);
+      border: 1.5px solid #c7dfd1;
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin: 20px 0;
+    }
+
+    .export-panel h3 {
+      font-size: 1.05rem;
+      margin-bottom: 6px;
+    }
+
+    .export-panel p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .review-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+
+    .review-item.ok { border-left: 4px solid var(--success); }
+    .review-item.bad { border-left: 4px solid var(--danger); }
+
+    footer {
+      text-align: center;
+      padding: 18px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #1b2a22;
+      color: #fff;
+      padding: 11px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+      z-index: 999;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-icon">🌾</div>
+      <div>
+        <h1>Ekonomika agrárního sektoru</h1>
+        <p>Interaktivní příprava na zkoušku (Cvičení 02 – 05) • Excel &amp; ABCD dril</p>
+      </div>
+    </div>
+    <div class="header-status">
+      <div id="headerScore" class="pill hidden">Skóre: <span id="scoreText">0 / 0</span></div>
+      <div id="headerTimer" class="pill hidden">⏱️ <span id="timerText">00:00</span></div>
+      <button id="btnHomeTop" class="btn btn-sm btn-secondary hidden" onclick="goHome()">🏠 Nastavení testu</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- 1. ÚVODNÍ NASTAVENÍ -->
+  <section id="viewSetup" class="card">
+    <h2>Nastavení procvičování</h2>
+    <p class="subtitle">Vyber si cvičení, režim čísel a volitelně časový limit. U každého příkladu si můžeš zkopírovat tabulku jedním kliknutím přímo do Excelu.</p>
+
+    <div class="setup-grid">
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <span class="section-label" style="margin:0;">1. Vyber okruhy ke zkoušení</span>
+          <div>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="toggleAllTopics(true)">Vybrat vše</button>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="toggleAllTopics(false)">Zrušit vše</button>
+          </div>
+        </div>
+
+        <div class="topic-list">
+          <label class="topic-item">
+            <input type="checkbox" class="topic-cb" value="02" checked />
+            <div class="topic-info">
+              <strong>Cvičení 02 – Kapitál a práce</strong>
+              <span>Účetní odpisy (stálé %, sumace čísel progresivní/degresivní, výkonové, anuita / PLATBA), produktivita práce (AWU, mzdy) a produktivita kapitálu (mléko).</span>
+            </div>
+          </label>
+
+          <label class="topic-item">
+            <input type="checkbox" class="topic-cb" value="03" checked />
+            <div class="topic-info">
+              <strong>Cvičení 03 – Ekonomické hodnocení zemědělské půdy</strong>
+              <span>Orientační tržní cena, vážený HRRE/ha, úřední cena půdy (ÚCZP), pachtovné z BPEJ, daň z nemovitosti, odnětí ze ZPF, průměrná cena v k.ú., intenzita výroby a VDJ.</span>
+            </div>
+          </label>
+
+          <label class="topic-item">
+            <input type="checkbox" class="topic-cb" value="04" checked />
+            <div class="topic-info">
+              <strong>Cvičení 04 – Náklady a rentabilita</strong>
+              <span>Rozdělení nákladů na přímé a nepřímé (vč. mzdového chytáku), zisk/ha a zisk/t, nákladová a souhrnná rentabilita (vč. dotací), nákladovost (brambory, mléko, kuřata, vejce).</span>
+            </div>
+          </label>
+
+          <label class="topic-item">
+            <input type="checkbox" class="topic-cb" value="05" checked />
+            <div class="topic-info">
+              <strong>Cvičení 05 – Ceny ve výrobkové vertikále</strong>
+              <span>Marketingový vs. kalendářní rok, bazický a řetězový index, cenové rozpětí a marže (CZV, CPV, SC), rozevírající se cenové nůžky, cenová asymetrie.</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div>
+        <span class="section-label">2. Režim zadání a čísel</span>
+        <div class="option-box">
+          <div class="radio-group">
+            <label class="radio-card">
+              <input type="radio" name="numMode" value="fixed" checked />
+              <div>
+                <strong>Stejná čísla (originál ze cvičení)</strong><br />
+                <small style="color:var(--text-muted);">Přesná zadání a hodnoty z tvých Excelů pro kontrolu výpočtů.</small>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="numMode" value="random" />
+              <div>
+                <strong>Náhodná čísla (generátor příkladů)</strong><br />
+                <small style="color:var(--text-muted);">Pokaždé nové zadání a přepočítané možnosti A–D proti učení nazpaměť.</small>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <span class="section-label">3. Pořadí otázek</span>
+        <div class="option-box">
+          <div class="radio-group">
+            <label class="radio-card">
+              <input type="radio" name="orderMode" value="sequential" checked />
+              <span>Postupně podle cvičení (02 → 05)</span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="orderMode" value="shuffle" />
+              <span>Náhodně promíchat otázky (simulace testu)</span>
+            </label>
+          </div>
+        </div>
+
+        <span class="section-label">4. Časomíra (volitelná)</span>
+        <div class="option-box">
+          <div class="timer-row">
+            <label class="switch-label">
+              <input type="checkbox" id="timerToggle" onchange="toggleTimerInput()" />
+              <span>Zapnout časový limit testu</span>
+            </label>
+          </div>
+          <div id="timerConfig" class="timer-input-wrap hidden">
+            <label for="timerMinutes" style="font-size:0.9rem;">Limit (minuty):</label>
+            <input type="number" id="timerMinutes" min="1" max="180" value="25" />
+            <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('timerMinutes').value=15">15 min</button>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('timerMinutes').value=30">30 min</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <button class="btn btn-primary btn-lg" onclick="startQuiz()">🚀 Spustit procvičování</button>
+    </div>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+      <button class="btn btn-secondary" style="flex:1;" onclick="openClassifier()">🗂️ Rychlý trenažér: Přímé vs. Nepřímé náklady (Cv. 04)</button>
+      <button class="btn btn-secondary" style="flex:1;" onclick="exportReferenceExcel()">📘 Stáhnout vzorové příklady do Excelu (.xlsx)</button>
+    </div>
+  </section>
+
+  <!-- 2. TRENAŽÉR PŘÍMÝCH A NEPŘÍMÝCH NÁKLADŮ (CV. 04) -->
+  <section id="viewClassifier" class="card hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+      <h2>🗂️ Cvičení 04: Rozdělení na Přímé a Nepřímé náklady</h2>
+      <button class="btn btn-sm btn-secondary" onclick="goHome()">← Zpět na úvod</button>
+    </div>
+    <p class="subtitle">U každého řádku kalkulace urči, zda jde o <strong>přímý náklad</strong> (snadno určitelný na jednotku produkce) nebo <strong>nepřímý náklad</strong> (společný více plodinám / podniku, rozvrhuje se podle rozvrhové základny).</p>
+
+    <div id="classifierList" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+    <div class="action-bar">
+      <button class="btn btn-primary" onclick="checkClassifier()">✅ Zkontrolovat rozdělení</button>
+      <button class="btn btn-secondary" onclick="resetClassifier()">🔄 Vynulovat</button>
+    </div>
+    <div id="classifierResult" class="feedback-box hidden"></div>
+  </section>
+
+  <!-- 3. PRŮBĚH KVÍZU -->
+  <section id="viewQuiz" class="card hidden">
+    <div class="progress-wrap">
+      <div id="progressBar" class="progress-fill"></div>
+    </div>
+
+    <div class="q-meta">
+      <div>
+        <span id="qTopicBadge" class="badge">Cvičení 02</span>
+        <span id="qModeBadge" class="badge badge-mode">Originální čísla</span>
+      </div>
+      <div style="font-size:0.88rem; font-weight:700; color:var(--text-muted);">
+        Otázka <span id="qIndexText">1</span> z <span id="qTotalText">20</span>
+      </div>
+    </div>
+
+    <div id="qTitle" class="q-title">Název příkladu</div>
+    <div id="qBody" class="q-text">Text zadání...</div>
+
+    <div id="qTableWrap" class="table-box hidden">
+      <div class="table-header">
+        <span>📊 Data k příkladu (připraveno pro Excel)</span>
+        <button type="button" class="btn btn-sm btn-accent" onclick="copyCurrentTable()">📋 Zkopírovat tabulku do Excelu</button>
+      </div>
+      <div id="qTableContainer"></div>
+    </div>
+
+    <div id="qOptions" class="options-grid"></div>
+
+    <div id="qFeedback" class="feedback-box hidden">
+      <div id="fbTitle" class="feedback-title"></div>
+      <div id="fbExplanation" style="font-size:0.94rem;"></div>
+      <div id="fbFormulas" class="formula-block"></div>
+    </div>
+
+    <div class="action-bar" style="justify-content:space-between;">
+      <button type="button" class="btn btn-secondary" onclick="finishQuizEarly()">⏹️ Ukončit a vyhodnotit test</button>
+      <button type="button" id="btnNext" class="btn btn-primary hidden" onclick="nextQuestion()">Další příklad →</button>
+    </div>
+  </section>
+
+  <!-- 4. ZÁVĚREČNÉ VYHODNOCENÍ -->
+  <section id="viewSummary" class="card hidden">
+    <h2>📊 Výsledky testu</h2>
+    <p id="summarySubtitle" class="subtitle">Přehled tvého výkonu a možnost stažení kompletních výsledků i vzorových výpočtů do Excelu.</p>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div id="statScore" class="stat-val">0 / 0</div>
+        <div class="stat-lbl">Správné odpovědi</div>
+      </div>
+      <div class="stat-card">
+        <div id="statPercent" class="stat-val">0 %</div>
+        <div class="stat-lbl">Úspěšnost</div>
+      </div>
+      <div class="stat-card">
+        <div id="statTime" class="stat-val">0:00</div>
+        <div class="stat-lbl">Celkový čas</div>
+      </div>
+      <div class="stat-card">
+        <div id="statGrade" class="stat-val">—</div>
+        <div class="stat-lbl">Hodnocení</div>
+      </div>
+    </div>
+
+    <div class="export-panel">
+      <h3>📥 Export do Microsoft Excelu (.xlsx)</h3>
+      <p>Stáhni si buď svůj konkrétní výsledek z právě dokončeného testu, nebo kompletní sešit se všemi vzorově vypočítanými příklady a vysvětlením postupů.</p>
+      <div style="display:flex; gap:12px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="exportUserResultsExcel()">📥 Stáhnout můj výsledek testu (.xlsx)</button>
+        <button class="btn btn-accent" onclick="exportReferenceExcel()">📘 Stáhnout vzorově vypočítané příklady (.xlsx)</button>
+      </div>
+    </div>
+
+    <div class="action-bar" style="margin-bottom:20px;">
+      <button id="btnRetryWrong" class="btn btn-secondary hidden" onclick="retryWrongQuestions()">🔁 Zopakovat jen chybné otázky</button>
+      <button class="btn btn-secondary" onclick="startQuiz()">🔄 Spustit nový test se stejným nastavením</button>
+      <button class="btn btn-secondary" onclick="goHome()">🏠 Změnit okruhy / nastavení</button>
+    </div>
+
+    <h3 style="margin-bottom:12px; font-size:1.1rem;">Podrobný přehled otázek</h3>
+    <div id="reviewList"></div>
+  </section>
+</main>
+
+<footer>
+  Ekonomika agrárního sektoru (ČZU PEF) • Tréninková aplikace pro přípravu na test v Excelu
+</footer>
+
+<div id="toast" class="toast">Zkopírováno do schránky!</div>
+
+<script>
+/* ============================================================================
+   POMOCNÉ FUNKCE PRO FORMÁTOVÁNÍ A NÁHODNÁ ČÍSLA
+   ============================================================================ */
+function fmt(num, dec = 2) {
+  if (typeof num !== 'number' || isNaN(num)) return String(num);
+  return num.toLocaleString('cs-CZ', {
+    minimumFractionDigits: dec,
+    maximumFractionDigits: dec
+  });
+}
+
+function fmtInt(num) {
+  return Math.round(num).toLocaleString('cs-CZ');
+}
+
+function randInt(min, max, step = 1) {
+  const count = Math.floor((max - min) / step) + 1;
+  return min + Math.floor(Math.random() * count) * step;
+}
+
+function randFloat(min, max, dec = 2) {
+  const val = min + Math.random() * (max - min);
+  return Number(val.toFixed(dec));
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2300);
+}
+
+function buildOptions(correctLabel, wrongLabels) {
+  const uniqueWrongs = [];
+  for (const w of wrongLabels) {
+    if (w !== correctLabel && !uniqueWrongs.includes(w)) {
+      uniqueWrongs.push(w);
+    }
+  }
+  while (uniqueWrongs.length < 3) {
+    uniqueWrongs.push(correctLabel + ' (jiná varianta)');
+  }
+  const all = [
+    { text: correctLabel, isCorrect: true },
+    { text: uniqueWrongs[0], isCorrect: false },
+    { text: uniqueWrongs[1], isCorrect: false },
+    { text: uniqueWrongs[2], isCorrect: false }
+  ];
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [all[i], all[j]] = [all[j], all[i]];
+  }
+  return all;
+}
+
+/* ============================================================================
+   DATABÁZE PŘÍKLADŮ (CVIČENÍ 02, 03, 04, 05) – ORIGINÁL I GENERÁTOR
+   ============================================================================ */
+const QUESTION_GENERATORS = [
+  /* -------------------- CVIČENÍ 02: KAPITÁL A PRÁCE -------------------- */
+  {
+    id: '02_odpis_stale_procento',
+    topic: '02',
+    topicName: 'Cvičení 02 – Kapitál a práce',
+    title: 'Účetní odpisy – metoda stálého procenta (1. rok)',
+    generate(isRandom) {
+      const pc = isRandom ? randInt(500000, 1200000, 50000) : 600000;
+      const dotace = isRandom ? randInt(50000, 200000, 25000) : 100000;
+      const zc = isRandom ? randInt(10000, 30000, 5000) : 10000;
+      const t = isRandom ? randInt(4, 6, 1) : 5;
+
+      const vc = pc - dotace;
+      const p = 1 - Math.pow(zc / vc, 1 / t);
+      const odpis1 = vc * p;
+
+      // Chytáky: zapomenuté odečtení dotace, dělení t místo odmocniny, bez zbytkové ceny
+      const wrongNoSub = pc * (1 - Math.pow(zc / pc, 1 / t));
+      const wrongLinear = (vc - zc) / t;
+      const wrongLinearNoSub = (pc - zc) / t;
+
+      return {
+        text: `Farmář koupil stroj v pořizovací ceně (PC) ${fmtInt(pc)} Kč. Přijatá dotace na nákup činí ${fmtInt(dotace)} Kč. Stroj bude účetně odepisovat ${t} let metodou stálého procenta při předpokládané zbytkové ceně ${fmtInt(zc)} Kč. Jaký je účetní odpis v 1. roce?`,
+        table: {
+          headers: ['Položka', 'Hodnota', 'Jednotka'],
+          rows: [
+            ['Pořizovací cena (PC)', pc, 'Kč'],
+            ['Přijatá dotace', dotace, 'Kč'],
+            ['Zbytková cena (ZC)', zc, 'Kč'],
+            ['Doba odepisování (t)', t, 'let']
+          ]
+        },
+        options: buildOptions(`${fmt(odpis1, 2)} Kč`, [
+          `${fmt(wrongNoSub, 2)} Kč`,
+          `${fmt(wrongLinear, 2)} Kč`,
+          `${fmt(wrongLinearNoSub, 2)} Kč`
+        ]),
+        explanation: `1. Nejprve snížíme pořizovací cenu o přijatou dotaci: Vstupní cena (VC) = ${fmtInt(pc)} − ${fmtInt(dotace)} = ${fmtInt(vc)} Kč.\n2. Stálé procento p = 1 − (ZC / VC)^(1/t) = 1 − (${fmtInt(zc)} / ${fmtInt(vc)})^(1/${t}) = ${(p * 100).toFixed(4)} %.\n3. Odpis v 1. roce = VC × p = ${fmtInt(vc)} × ${p.toFixed(6)} = ${fmt(odpis1, 2)} Kč.`,
+        formulaMath: `p = 1 - (ZC / VC)^(1/t) ; Odpis_1 = VC × p`,
+        formulaExcelCZ: `=(1-(ZC/VC)^(1/t))*VC`,
+        formulaExcelEN: `=(1-(ZC/VC)^(1/t))*VC`
+      };
+    }
+  },
+  {
+    id: '02_odpis_sumace_prog',
+    topic: '02',
+    topicName: 'Cvičení 02 – Kapitál a práce',
+    title: 'Účetní odpisy – metoda sumace čísel (progresivní)',
+    generate(isRandom) {
+      const pc = isRandom ? randInt(450000, 900000, 50000) : 600000;
+      const dotace = isRandom ? randInt(50000, 150000, 50000) : 100000;
+      const t = 5;
+      const rok = isRandom ? randInt(2, 4, 1) : 2;
+      const vc = pc - dotace;
+      const syd = (t * (t + 1)) / 2; // 15
+      const koef = rok / syd;
+      const odpis = vc * koef;
+
+      const wrongDegres = vc * ((t - rok + 1) / syd);
+      const wrongNoSub = pc * koef;
+      const wrongLinear = vc / t;
+
+      return {
+        text: `Stroj s pořizovací cenou ${fmtInt(pc)} Kč a přijatou dotací ${fmtInt(dotace)} Kč se odepisuje ${t} let metodou sumace čísel (progresivní varianta, bez uvažování zbytkové ceny dle postupu ze cvičení). Určete výši účetního odpisu ve ${rok}. roce.`,
+        table: {
+          headers: ['Parametr', 'Hodnota', 'Jednotka'],
+          rows: [
+            ['Pořizovací cena', pc, 'Kč'],
+            ['Přijatá dotace', dotace, 'Kč'],
+            ['Vstupní cena po odečtení dotace', vc, 'Kč'],
+            ['Doba odepisování', t, 'let'],
+            ['Sledovaný rok', rok, 'rok']
+          ]
+        },
+        options: buildOptions(`${fmt(odpis, 2)} Kč`, [
+          `${fmt(wrongDegres, 2)} Kč`,
+          `${fmt(wrongNoSub, 2)} Kč`,
+          `${fmt(wrongLinear, 2)} Kč`
+        ]),
+        explanation: `1. Vstupní cena po odečtení dotace = ${fmtInt(pc)} − ${fmtInt(dotace)} = ${fmtInt(vc)} Kč.\n2. Součet číslic let SYD = 1 + 2 + 3 + 4 + 5 = ${syd}.\n3. U progresivní metody rostou odpisy v čase: koeficient pro ${rok}. rok je ${rok}/${syd}.\n4. Odpis = ${fmtInt(vc)} × (${rok}/${syd}) = ${fmt(odpis, 2)} Kč.`,
+        formulaMath: `Odpis_n = VC × (n / SYD), kde SYD = 1 + 2 + ... + N`,
+        formulaExcelCZ: `=VC * (n / SUMA(1:N))`,
+        formulaExcelEN: `=VC * (n / SUM(1:N))`
+      };
+    }
+  },
+  {
+    id: '02_odpis_vykonovy',
+    topic: '02',
+    topicName: 'Cvičení 02 – Kapitál a práce',
+    title: 'Výkonové účetní odpisy (dle provozních hodin)',
+    generate(isRandom) {
+      const cena = isRandom ? randInt(40000, 120000, 10000) : 50000;
+      const maxHod = isRandom ? randInt(4000, 8000, 1000) : 5000;
+      const hod1 = isRandom ? randInt(1200, 2200, 100) : 2000;
+      const hod2 = isRandom ? randInt(1100, 1900, 100) : 1700;
+
+      const sazba = cena / maxHod;
+      const odpis2 = sazba * hod2;
+
+      return {
+        text: `Životnost dlouhodobého hmotného majetku v ocenění ${fmtInt(cena)} Kč byla stanovena na ${fmtInt(maxHod)} provozních hodin. V 1. roce byl stroj v provozu ${fmtInt(hod1)} hodin a ve 2. roce ${fmtInt(hod2)} hodin. Jaký je výkonový odpis ve 2. roce?`,
+        table: {
+          headers: ['Položka', 'Hodnota', 'Jednotka'],
+          rows: [
+            ['Ocenění stroje', cena, 'Kč'],
+            ['Celková životnost', maxHod, 'provozních hodin'],
+            ['Provoz v 1. roce', hod1, 'hodin'],
+            ['Provoz ve 2. roce', hod2, 'hodin']
+          ]
+        },
+        options: buildOptions(`${fmtInt(odpis2)} Kč`, [
+          `${fmtInt(sazba * hod1)} Kč`,
+          `${fmtInt(sazba * (hod1 + hod2))} Kč`,
+          `${fmtInt(cena / 2)} Kč`
+        ]),
+        explanation: `1. Odpis na 1 provozní hodinu = ${fmtInt(cena)} / ${fmtInt(maxHod)} = ${fmt(sazba, 2)} Kč/hod.\n2. Odpis ve 2. roce = ${fmt(sazba, 2)} Kč/hod × ${fmtInt(hod2)} hod = ${fmtInt(odpis2)} Kč.`,
+        formulaMath: `Odpis_t = (Vstupní cena / Celkový výkon) × Skutečný výkon_t`,
+        formulaExcelCZ: `=(Cena / Celkove_hodiny) * Hodiny_rok_2`,
+        formulaExcelEN: `=(Cena / Celkove_hodiny) * Hodiny_rok_2`
+      };
+    }
+  },
+  {
+    id: '02_odpis_anuita',
+    topic: '02',
+    topicName: 'Cvičení 02 – Kapitál a práce',
+    title: 'Metoda anuity – výpočet roční anuity a úmoru (odpisu) v 1. roce',
+    generate(isRandom) {
+      const vc = isRandom ? randInt(400000, 800000, 100000) : 500000;
+      const i = isRandom ? randInt(6, 12, 2) / 100 : 0.10;
+      const n = 5;
+
+      const anuita = (vc * i) / (1 - Math.pow(1 + i, -n));
+      const urok1 = vc * i;
+      const odpis1 = anuita - urok1;
+
+      return {
+        text: `Určete účetní odpis (úmor) v 1. roce metodou anuity při vstupní ceně majetku ${fmtInt(vc)} Kč (po odečtení dotace), době odepisování ${n} let a úrokové sazbě ${(i * 100).toFixed(0)} % p.a. (polhůtní úročení).`,
+        table: {
+          headers: ['Parametr', 'Hodnota', 'Jednotka'],
+          rows: [
+            ['Vstupní cena (Souč_hodnota)', vc, 'Kč'],
+            ['Úroková sazba (sazba)', (i * 100), '%'],
+            ['Počet období (pper)', n, 'let']
+          ]
+        },
+        options: buildOptions(`${fmt(odpis1, 2)} Kč`, [
+          `${fmt(anuita, 2)} Kč`,
+          `${fmt(urok1, 2)} Kč`,
+          `${fmt(vc / n, 2)} Kč`
+        ]),
+        explanation: `1. Roční anuita (funkce PLATBA / PMT) = ${fmt(anuita, 2)} Kč.\n2. Úrok v 1. roce = ${fmtInt(vc)} × ${(i * 100).toFixed(0)} % = ${fmt(urok1, 2)} Kč.\n3. Odpis v 1. roce = Anuita − Úrok = ${fmt(anuita, 2)} − ${fmt(urok1, 2)} = ${fmt(odpis1, 2)} Kč.`,
+        formulaMath: `Anuita = PLATBA(sazba; pper; -VC) ; Odpis_1 = Anuita - (VC × sazba)`,
+        formulaExcelCZ: `=PLATBA(sazba; pper; -VC) - (VC * sazba)`,
+        formulaExcelEN: `=PMT(rate; nper; -PV) - (PV * rate)`
+      };
+    }
+  },
+  {
+    id: '02_produktivita_awu',
+    topic: '02',
+    topicName: 'Cvičení 02 – Kapitál a práce',
+    title: 'Produktivita práce na jednotku AWU (roční pracovní jednotka)',
+    generate(isRandom) {
+      const pzo = isRandom ? randInt(155000, 195000, 1000) : 172100; // mil. Kč
+      const awu = isRandom ? randInt(88000, 99000, 100) : 93670; // osob
+      const pracovnici = isRandom ? awu + randInt(800, 2000, 100) : 94600;
+
+      const prodAwu = pzo / awu; // mil. Kč / AWU
+      const prodPrac = pzo / pracovnici;
+
+      return {
+        text: `V roce 2024 dosáhla produkce zemědělského odvětví (PZO) hodnoty ${fmtInt(pzo)} mil. Kč. Počet pracovníků v zemědělství činil ${fmtInt(pracovnici)} osob a přepočtený počet pracovníků činil ${fmtInt(awu)} AWU. Jaká je produktivita práce na 1 jednotku AWU (v mil. Kč/AWU)?`,
+        table: {
+          headers: ['Ukazatel (2024)', 'Hodnota', 'Jednotka'],
+          rows: [
+            ['Produkce zemědělského odvětví (PZO)', pzo, 'mil. Kč'],
+            ['Počet pracovníků v zemědělství', pracovnici, 'osob'],
+            ['Počet pracovníků – AWU', awu, 'AWU']
+          ]
+        },
+        options: buildOptions(`${fmt(prodAwu, 3)} mil. Kč / AWU`, [
+          `${fmt(prodPrac, 3)} mil. Kč / AWU`,
+          `${fmt(awu / pzo, 3)} mil. Kč / AWU`,
+          `${fmt(prodAwu * 10, 3)} mil. Kč / AWU`
+        ]),
+        explanation: `Produktivita práce na jednotku AWU se vypočítá jako podíl Produkce zemědělského odvětví (PZO) a počtu přepočtených pracovníků AWU:\n${fmtInt(pzo)} mil. Kč / ${fmtInt(awu)} AWU = ${fmt(prodAwu, 4)} mil. Kč/AWU (tj. cca ${fmtInt(prodAwu * 1000000)} Kč na 1 AWU).`,
+        formulaMath: `Produktivita práce (AWU) = PZO / Počet pracovníků AWU`,
+        formulaExcelCZ: `=PZO / AWU`,
+        formulaExcelEN: `=PZO / AWU`
+      };
+    }
+  },
+  {
+    id: '02_produktivita_mzdy_kapital',
+    topic: '02',
+    topicName: 'Cvičení 02 – Kapitál a práce',
+    title: 'Produktivita práce na 1 Kč mzdových nákladů a produktivita kapitálu (mléko)',
+    generate(isRandom) {
+      const pzo = isRandom ? randInt(160000, 190000, 1000) : 172100;
+      const nahrady = isRandom ? randInt(35000, 44000, 500) : 39000;
+      const vyrobaMleka = isRandom ? randInt(3200, 3700, 20) : 3460; // mil. l
+      const nakladyMleko = isRandom ? randInt(35000, 42000, 200) : 38740; // mil. Kč
+
+      const prodMzdy = pzo / nahrady;
+      const prodKapL = vyrobaMleka / nakladyMleko;
+
+      return {
+        text: `V roce 2024 činila produkce zemědělského odvětví (PZO) ${fmtInt(pzo)} mil. Kč a náhrady zaměstnancům celkem ${fmtInt(nahrady)} mil. Kč. Dále víme, že výroba mléka činila ${fmtInt(vyrobaMleka)} mil. litrů při nákladech na produkci mléka ${fmtInt(nakladyMleko)} mil. Kč. Kolik Kč produkce (PZO) připadá na 1 Kč mzdových nákladů?`,
+        table: {
+          headers: ['Ukazatel', 'Hodnota', 'Jednotka'],
+          rows: [
+            ['Produkce zemědělského odvětví (PZO)', pzo, 'mil. Kč'],
+            ['Náhrady zaměstnancům celkem', nahrady, 'mil. Kč'],
+            ['Výroba mléka', vyrobaMleka, 'mil. l'],
+            ['Náklady na produkci mléka', nakladyMleko, 'mil. Kč']
+          ]
+        },
+        options: buildOptions(`${fmt(prodMzdy, 2)} Kč`, [
+          `${fmt(nahrady / pzo, 2)} Kč`,
+          `${fmt(prodKapL, 3)} l`,
+          `${fmt(pzo / nakladyMleko, 2)} Kč`
+        ]),
+        explanation: `Produktivita práce přepočtená na 1 Kč mzdových nákladů = PZO / Náhrady zaměstnancům celkem = ${fmtInt(pzo)} / ${fmtInt(nahrady)} = ${fmt(prodMzdy, 3)} Kč.\n(Pro kontrolu: produktivita kapitálu v litrech mléka na 1 Kč nákladů = ${fmtInt(vyrobaMleka)} / ${fmtInt(nakladyMleko)} = ${fmt(prodKapL, 4)} l/Kč.)`,
+        formulaMath: `Produktivita na 1 Kč mezd = PZO / Náhrady zaměstnancům`,
+        formulaExcelCZ: `=PZO / Nahrady_zamestnancum`,
+        formulaExcelEN: `=PZO / Nahrady_zamestnancum`
+      };
+    }
+  },
+
+  /* -------------------- CVIČENÍ 03: EKONOMICKÉ HODNOCENÍ PŮDY -------------------- */
+  {
+    id: '03_trzni_cena_pudy',
+    topic: '03',
+    topicName: 'Cvičení 03 – Ekonomické hodnocení půdy',
+    title: 'Orientační tržní cena zemědělské půdy (výnosový způsob)',
+    generate(isRandom) {
+      const vynosyHa = isRandom ? randInt(120000, 190000, 5000) : 155000;
+      const nakladyHa = isRandom ? randInt(80000, 115000, 5000) : 110000;
+      const vymera = isRandom ? randInt(2, 5, 1) : 2;
+      const i = isRandom ? randInt(3, 5, 1) / 100 : 0.03;
+      const dan = 0.20;
+
+      const hv = vynosyHa - nakladyHa;
+      const cistyHv = hv * (1 - dan);
+      const cenaHa = cistyHv / i;
+      const cenaCelkem = cenaHa * vymera;
+
+      const wrongGross = (hv / i) * vymera;
+      const wrongOneHa = cenaHa;
+      const wrongNoTaxOneHa = hv / i;
+
+      return {
+        text: `Obchodní společnost zamýšlí prodat ${vymera} ha orné půdy, na které dosahuje ročních výnosů ${fmtInt(vynosyHa)} Kč/ha a nákladů ${fmtInt(nakladyHa)} Kč/ha. Úroková sazba je ${(i * 100).toFixed(0)} % p.a. a daň z příjmu právnických osob činí 20 %. Stanovte celkovou orientační tržní cenu prodávaných ${vymera} ha půdy.`,
+        table: {
+          headers: ['Parametr', 'Hodnota', 'Jednotka'],
+          rows: [
+            ['Výměra pozemku', vymera, 'ha'],
+            ['Roční výnosy', vynosyHa, 'Kč/ha'],
+            ['Roční náklady', nakladyHa, 'Kč/ha'],
+            ['Úroková sazba (i)', (i * 100), '% p.a.'],
+            ['Daň z příjmu PO (t)', 20, '%']
+          ]
+        },
+        options: buildOptions(`${fmtInt(cenaCelkem)} Kč`, [
+          `${fmtInt(wrongGross)} Kč`,
+          `${fmtInt(wrongOneHa)} Kč`,
+          `${fmtInt(wrongNoTaxOneHa)} Kč`
+        ]),
+        explanation: `1. Hrubý výsledek hospodaření (HV) = ${fmtInt(vynosyHa)} − ${fmtInt(nakladyHa)} = ${fmtInt(hv)} Kč/ha.\n2. Čistý HV po zdanění (20 %) = ${fmtInt(hv)} × (1 − 0,20) = ${fmtInt(cistyHv)} Kč/ha.\n3. Orientační tržní cena 1 ha = Čistý HV / i = ${fmtInt(cistyHv)} / ${i.toFixed(2)} = ${fmtInt(cenaHa)} Kč/ha.\n4. Celková cena za ${vymera} ha = ${fmtInt(cenaHa)} × ${vymera} = ${fmtInt(cenaCelkem)} Kč.`,
+        formulaMath: `TC = ((Výnosy - Náklady) × (1 - t) / i) × výměra`,
+        formulaExcelCZ: `=((Vynosy - Naklady)*(1 - Dan) / Urok) * Vymera`,
+        formulaExcelEN: `=((Vynosy - Naklady)*(1 - Dan) / Urok) * Vymera`
+      };
+    }
+  },
+  {
+    id: '03_hrre_a_uczp',
+    topic: '03',
+    topicName: 'Cvičení 03 – Ekonomické hodnocení půdy',
+    title: 'Výpočet váženého HRRE/ha a úřední ceny zemědělské půdy (ÚCZP)',
+    generate(isRandom) {
+      const vynosPs = isRandom ? randFloat(5.5, 7.0, 1) : 6.2;
+      const cenaPs = isRandom ? randInt(3900, 4600, 100) : 4100;
+      const naklPs = isRandom ? randInt(18500, 21500, 100) : 20460;
+
+      const vynosRep = isRandom ? randFloat(2.8, 3.6, 1) : 3.0;
+      const cenaRep = isRandom ? randInt(8500, 9800, 100) : 9000;
+      const naklRep = isRandom ? randInt(22000, 24500, 100) : 23700;
+
+      const cppPs = vynosPs * cenaPs;
+      const nnzPs = naklPs * 1.10;
+      const hrrePs = cppPs - nnzPs;
+
+      const cppRep = vynosRep * cenaRep;
+      const nnzRep = naklRep * 1.10;
+      const hrreRep = cppRep - nnzRep;
+
+      const vazenyHrre = hrrePs * 0.6 + hrreRep * 0.4;
+      const t = 0.20;
+      const i = 0.05;
+      const bczp = 20000;
+      const uczp = (vazenyHrre * (1 - t)) / i + bczp;
+
+      // Chyták: bez přičtení 10% normativního zisku
+      const hrreNoProfit = (cppPs - naklPs) * 0.6 + (cppRep - naklRep) * 0.4;
+      const uczpNoProfit = (hrreNoProfit * (1 - t)) / i + bczp;
+      const uczpNoBczp = (vazenyHrre * (1 - t)) / i;
+
+      return {
+        text: `V rámci BPEJ se pšenice pěstuje na 60 % a řepka na 40 % výměry. Uvažuje se normativní zisk 10 % z normativních nákladů. Následně vypočítejte úřední cenu zemědělské půdy (ÚCZP v Kč/ha) při dani 20 %, úrokové sazbě 5 % a bazické ceně půdy (BCZP) 20 000 Kč/ha.`,
+        table: {
+          headers: ['Plodina', 'Výnos (t/ha)', 'Norm. cena (Kč/t)', 'Norm. náklad (Kč/ha)', 'Podíl (%)'],
+          rows: [
+            ['Pšenice', vynosPs, cenaPs, naklPs, 60],
+            ['Řepka', vynosRep, cenaRep, naklRep, 40]
+          ]
+        },
+        options: buildOptions(`${fmt(uczp, 2)} Kč/ha (vážený HRRE = ${fmt(vazenyHrre, 2)} Kč/ha)`, [
+          `${fmt(uczpNoProfit, 2)} Kč/ha (bez 10% norm. zisku)`,
+          `${fmt(uczpNoBczp, 2)} Kč/ha (bez přičtení BCZP)`,
+          `${fmt(vazenyHrre, 2)} Kč/ha (pouze HRRE)`
+        ]),
+        explanation: `1. Pšenice: CPP = ${vynosPs} × ${cenaPs} = ${fmt(cppPs, 0)} Kč/ha; Náklad + 10 % zisk = ${fmt(nnzPs, 1)} Kč/ha → HRRE = ${fmt(hrrePs, 1)} Kč/ha (váha 60 % → ${fmt(hrrePs * 0.6, 2)}).\n2. Řepka: CPP = ${vynosRep} × ${cenaRep} = ${fmt(cppRep, 0)} Kč/ha; Náklad + 10 % zisk = ${fmt(nnzRep, 1)} Kč/ha → HRRE = ${fmt(hrreRep, 1)} Kč/ha (váha 40 % → ${fmt(hrreRep * 0.4, 2)}).\n3. Vážený HRRE = ${fmt(vazenyHrre, 2)} Kč/ha.\n4. ÚCZP = (HRRE × (1 − 0,20) / 0,05) + 20 000 = ${fmt(uczp, 2)} Kč/ha.`,
+        formulaMath: `ÚCZP = [HRRE_vážený × (1 - t) / i] + BCZP`,
+        formulaExcelCZ: `=(HRRE_celkem * (1 - 0,20) / 0,05) + 20000`,
+        formulaExcelEN: `=(HRRE_celkem * (1 - 0.20) / 0.05) + 20000`
+      };
+    }
+  },
+  {
+    id: '03_pacht_dan_zpf',
+    topic: '03',
+    topicName: 'Cvičení 03 – Ekonomické hodnocení půdy',
+    title: 'Výpočet pachtovného, daně z pozemků a odvodu za odnětí ze ZPF',
+    generate(isRandom) {
+      const variant = isRandom ? randInt(1, 3, 1) : 1;
+      if (variant === 1) {
+        // Pachtovné
+        const bpej = isRandom ? randFloat(10.5, 16.5, 2) : 13.73;
+        const vymeraHa = isRandom ? randFloat(1.5, 4.0, 1) : 1.5;
+        const sazba = isRandom ? randInt(3, 6, 1) : 5;
+        const vymeraM2 = vymeraHa * 10000;
+        const pacht = bpej * vymeraM2 * (sazba / 100);
+
+        return {
+          text: `Vypočtěte roční výši pachtovného u pozemku o výměře ${fmt(vymeraHa, 1)} ha orné půdy s úřední cenou BPEJ ${fmt(bpej, 2)} Kč/m² při smluvní sazbě pachtovného ${sazba} % z ceny BPEJ.`,
+          table: {
+            headers: ['Parametr', 'Hodnota', 'Jednotka'],
+            rows: [
+              ['Cena BPEJ', bpej, 'Kč/m²'],
+              ['Výměra pozemku', vymeraHa, 'ha'],
+              ['Sazba pachtovného', sazba, '%']
+            ]
+          },
+          options: buildOptions(`${fmt(pacht, 2)} Kč`, [
+            `${fmt(pacht / 10000, 2)} Kč (zapomenutý převod ha na m²)`,
+            `${fmt(bpej * vymeraM2, 2)} Kč (celá cena pozemku)`,
+            `${fmt(pacht * 1.35, 2)} Kč`
+          ]),
+          explanation: `1. Převedeme výměru na m²: ${fmt(vymeraHa, 1)} ha × 10 000 = ${fmtInt(vymeraM2)} m².\n2. Hodnota pozemku dle BPEJ = ${fmt(bpej, 2)} Kč/m² × ${fmtInt(vymeraM2)} m² = ${fmt(bpej * vymeraM2, 2)} Kč.\n3. Roční pachtovné (${sazba} %) = ${fmt(bpej * vymeraM2, 2)} × ${(sazba / 100).toFixed(2)} = ${fmt(pacht, 2)} Kč.`,
+          formulaMath: `Pachtovné = Cena BPEJ (Kč/m²) × Výměra (m²) × Sazba pachtu`,
+          formulaExcelCZ: `=(Cena_BPEJ * (Vymera_ha * 10000)) * Sazba_pachtu`,
+          formulaExcelEN: `=(Cena_BPEJ * (Vymera_ha * 10000)) * Sazba_pachtu`
+        };
+      } else if (variant === 2) {
+        // Daň z nemovitosti
+        const katCena = isRandom ? randInt(65000, 95000, 500) : 73926;
+        const vymeraM2 = isRandom ? randInt(15000, 45000, 1000) : 28000;
+        const sazba = 1.35;
+        const vymeraHa = vymeraM2 / 10000;
+        const dan = katCena * vymeraHa * (sazba / 100);
+
+        return {
+          text: `Vypočtěte roční daň z nemovitých věcí z orné půdy o výměře ${fmtInt(vymeraM2)} m², jestliže průměrná úřední cena v katastrálním území činí ${fmtInt(katCena)} Kč/ha a sazba daně pro ornou půdu je 1,35 % ze základu daně.`,
+          table: {
+            headers: ['Parametr', 'Hodnota', 'Jednotka'],
+            rows: [
+              ['Průměrná úřední cena v k.ú.', katCena, 'Kč/ha'],
+              ['Výměra pozemku', vymeraM2, 'm²'],
+              ['Sazba daně (orná půda)', sazba, '%']
+            ]
+          },
+          options: buildOptions(`${fmt(dan, 2)} Kč`, [
+            `${fmt(dan * 10000, 2)} Kč (zapomenutý převod m² na ha)`,
+            `${fmt(katCena * vymeraHa * 0.0045, 2)} Kč (sazba pro TTP 0,45 %)`,
+            `${fmt(katCena * vymeraHa, 2)} Kč (základ daně)`
+          ]),
+          explanation: `1. Převedeme výměru z m² na ha: ${fmtInt(vymeraM2)} / 10 000 = ${fmt(vymeraHa, 2)} ha.\n2. Základ daně = ${fmtInt(katCena)} Kč/ha × ${fmt(vymeraHa, 2)} ha = ${fmt(katCena * vymeraHa, 2)} Kč.\n3. Daň (1,35 %) = ${fmt(katCena * vymeraHa, 2)} × 0,0135 = ${fmt(dan, 2)} Kč.`,
+          formulaMath: `Daň = PZCZP (Kč/ha) × Výměra (ha) × 1,35 %`,
+          formulaExcelCZ: `=Katastralni_cena * (Vymera_m2 / 10000) * 1,35%`,
+          formulaExcelEN: `=Katastralni_cena * (Vymera_m2 / 10000) * 1.35%`
+        };
+      } else {
+        // Odnětí ze ZPF
+        const bpej = isRandom ? randFloat(9.5, 15.5, 2) : 11.03;
+        const m2 = isRandom ? randInt(150, 400, 50) : 200;
+        const koef = 6; // II. třída ochrany
+        const odvod = bpej * m2 * koef;
+
+        return {
+          text: `Vypočtěte jednorázový odvod za trvalé odnětí ${m2} m² zemědělské půdy ze ZPF pro stavbu rodinného domu. Cena BPEJ činí ${fmt(bpej, 2)} Kč/m² a pozemek spadá do II. třídy ochrany (koeficient = 6).`,
+          table: {
+            headers: ['Parametr', 'Hodnota', 'Jednotka'],
+            rows: [
+              ['Cena BPEJ', bpej, 'Kč/m²'],
+              ['Odnímaná výměra', m2, 'm²'],
+              ['Třída ochrany II. (koeficient)', koef, '—']
+            ]
+          },
+          options: buildOptions(`${fmt(odvod, 2)} Kč`, [
+            `${fmt(bpej * m2 * 9, 2)} Kč (I. třída – koef. 9)`,
+            `${fmt(bpej * m2 * 4, 2)} Kč (III. třída – koef. 4)`,
+            `${fmt(bpej * m2, 2)} Kč (bez koeficientu)`
+          ]),
+          explanation: `Výše odvodů za odnětí ze ZPF = Cena BPEJ (Kč/m²) × Výměra (m²) × Koeficient třídy ochrany = ${fmt(bpej, 2)} × ${m2} × ${koef} = ${fmt(odvod, 2)} Kč.`,
+          formulaMath: `Odvod ZPF = Cena BPEJ × Výměra (m²) × Koeficient třídy ochrany`,
+          formulaExcelCZ: `=Cena_BPEJ * Vymera_m2 * Koeficient`,
+          formulaExcelEN: `=Cena_BPEJ * Vymera_m2 * Koeficient`
+        };
+      }
+    }
+  },
+  {
+    id: '03_intenzita_vyroby',
+    topic: '03',
+    topicName: 'Cvičení 03 – Ekonomické hodnocení půdy',
+    title: 'Intenzita zemědělské výroby (převody jednotek mld. Kč a tis. ha)',
+    generate(isRandom) {
+      const zpTisHa = isRandom ? randInt(4150, 4250, 5) : 4239; // tis. ha
+      const nahradyMld = isRandom ? randFloat(24.0, 39.5, 1) : 24.5; // mld. Kč
+      const pzoMld = isRandom ? randFloat(95.0, 199.0, 1) : 95.9; // mld. Kč
+
+      const nakladyHa = (nahradyMld * 1e9) / (zpTisHa * 1000);
+      const pzoHa = (pzoMld * 1e9) / (zpTisHa * 1000);
+
+      return {
+        text: `Výměra zemědělské půdy činí ${fmtInt(zpTisHa)} tis. ha, náhrady zaměstnancům dosahují ${fmt(nahradyMld, 1)} mld. Kč a produkce zemědělského odvětví (PZO) činí ${fmt(pzoMld, 1)} mld. Kč. Kolik činí pracovní náklady na 1 ha zemědělské půdy (v Kč/ha)?`,
+        table: {
+          headers: ['Ukazatel', 'Hodnota', 'Jednotka'],
+          rows: [
+            ['Zemědělská půda', zpTisHa, 'tis. ha'],
+            ['Náhrady zaměstnancům', nahradyMld, 'mld. Kč'],
+            ['Produkce zemědělského odvětví', pzoMld, 'mld. Kč']
+          ]
+        },
+        options: buildOptions(`${fmt(nakladyHa, 2)} Kč/ha`, [
+          `${fmt(pzoHa, 2)} Kč/ha (PZO na 1 ha)`,
+          `${fmt(nakladyHa / 1000, 2)} Kč/ha (chyba o 3 řády)`,
+          `${fmt(nakladyHa * 1000, 2)} Kč/ha (chyba o 3 řády)`
+        ]),
+        explanation: `Pozor na převod jednotek!\n• Náhrady zaměstnancům = ${fmt(nahradyMld, 1)} × 1 000 000 000 Kč.\n• Zemědělská půda = ${fmtInt(zpTisHa)} × 1 000 ha.\n• Pracovní náklady na 1 ha = (${fmt(nahradyMld, 1)} × 10^9) / (${fmtInt(zpTisHa)} × 10^3) = ${fmt(nakladyHa, 2)} Kč/ha.`,
+        formulaMath: `Pracovní náklady / ha = (Náhrady v mld. Kč × 10^9) / (Zem. půda v tis. ha × 10^3)`,
+        formulaExcelCZ: `=(Nahrady_mld * 1000000000) / (Zem_puda_tis_ha * 1000)`,
+        formulaExcelEN: `=(Nahrady_mld * 1000000000) / (Zem_puda_tis_ha * 1000)`
+      };
+    }
+  },
+  {
+    id: '03_vdj_intenzita_chovu',
+    topic: '03',
+    topicName: 'Cvičení 03 – Ekonomické hodnocení půdy',
+    title: 'Přepočet zatížení půdy z VDJ/ha na kg živé hmotnosti/ha',
+    generate(isRandom) {
+      const vdjKg = 500;
+      const limitVdj = isRandom ? randFloat(0.25, 0.50, 2) : 0.30;
+      const vysledekKg = vdjKg * limitVdj;
+
+      return {
+        text: `Minimální intenzita chovu pro podporu ANC dosahuje ${fmt(limitVdj, 2)} VDJ (velké dobytčí jednotky) na 1 ha zemědělské půdy. Kolik je to kilogramů živé hmotnosti na 1 hektar (1 VDJ = 500 kg)?`,
+        table: {
+          headers: ['Parametr', 'Hodnota', 'Jednotka'],
+          rows: [
+            ['1 VDJ (velká dobytčí jednotka)', 500, 'kg'],
+            ['Požadovaná intenzita chovu', limitVdj, 'VDJ/ha']
+          ]
+        },
+        options: buildOptions(`${fmt(vysledekKg, 1)} kg/ha`, [
+          `${fmt(vdjKg / limitVdj, 1)} kg/ha`,
+          `${fmt(vysledekKg * 10, 1)} kg/ha`,
+          `${fmt(limitVdj * 100, 1)} kg/ha`
+        ]),
+        explanation: `Protože 1 VDJ odpovídá 500 kg živé hmotnosti, přepočet je:\n${fmt(limitVdj, 2)} VDJ/ha × 500 kg = ${fmt(vysledekKg, 1)} kg/ha.`,
+        formulaMath: `Zatížení (kg/ha) = Počet VDJ/ha × 500 kg`,
+        formulaExcelCZ: `=VDJ_na_ha * 500`,
+        formulaExcelEN: `=VDJ_na_ha * 500`
+      };
+    }
+  },
+
+  /* -------------------- CVIČENÍ 04: NÁKLADY A RENTABILITA -------------------- */
+  {
+    id: '04_prime_neprime_chytak',
+    topic: '04',
+    topicName: 'Cvičení 04 – Náklady a rentabilita',
+    title: 'Rozlišení přímých a nepřímých nákladů v kalkulaci (brambory 2022)',
+    generate(isRandom) {
+      const primMat = isRandom ? randInt(44000, 52000, 100) : 47324;
+      const ostPrime = isRandom ? randInt(8000, 12000, 100) : 9660;
+      const mzdyPrime = isRandom ? randInt(7000, 9500, 50) : 8016;
+      const mzdyRezijni = isRandom ? randInt(25000, 31000, 100) : 28121;
+      const odpisyPrime = isRandom ? randInt(3500, 5000, 50) : 4138;
+      const pomCin = isRandom ? randInt(38000, 45000, 100) : 42317;
+      const vyrRezie = isRandom ? randInt(14000, 19000, 100) : 16790;
+      const sprRezie = isRandom ? randInt(4500, 6500, 100) : 5526;
+
+      const primeCelkem = primMat + ostPrime + mzdyPrime + odpisyPrime;
+      const neprimeCelkem = mzdyRezijni + pomCin + vyrRezie + sprRezie;
+
+      // Chyták: započtení všech mezd do přímých nebo do nepřímých
+      const wrongAllWagesDirect = primeCelkem + mzdyRezijni;
+      const wrongNoWagesDirect = primMat + ostPrime + odpisyPrime;
+
+      return {
+        text: `Z kalkulačního vzorce pro brambory konzumní (sloupec „celkem“) vypočítejte celkovou výši PŘÍMÝCH nákladů na 1 hektar (Kč/ha). Pozor na rozdělení mzdových nákladů!`,
+        table: {
+          headers: ['Nákladová položka', 'Hodnota (Kč/ha)'],
+          rows: [
+            ['Přímé materiálové náklady celkem (osiva, hnojiva, ochrana, ost. materiál)', primMat],
+            ['Ostatní přímé náklady a služby (např. pachtovné)', ostPrime],
+            ['Mzdové a osobní náklady – přímé', mzdyPrime],
+            ['Mzdové a osobní náklady – pomocných činností a režijní', mzdyRezijni],
+            ['Odpisy DNHM – přímé', odpisyPrime],
+            ['Náklady pomocných činností', pomCin],
+            ['Výrobní režie', vyrRezie],
+            ['Správní režie', sprRezie]
+          ]
+        },
+        options: buildOptions(`${fmtInt(primeCelkem)} Kč/ha`, [
+          `${fmtInt(wrongAllWagesDirect)} Kč/ha (včetně režijních mezd)`,
+          `${fmtInt(wrongNoWagesDirect)} Kč/ha (bez přímých mezd)`,
+          `${fmtInt(neprimeCelkem)} Kč/ha (nepřímé náklady)`
+        ]),
+        explanation: `Přímé náklady jsou ty, které lze přímo přiřadit jednotce produkce:\n• Přímé materiálové náklady (${fmtInt(primMat)})\n• Ostatní přímé náklady a služby (${fmtInt(ostPrime)})\n• Mzdové a osobní náklady – PŘÍMÉ (${fmtInt(mzdyPrime)})\n• Odpisy DNHM – přímé (${fmtInt(odpisyPrime)})\nSoučet přímých nákladů = ${fmtInt(primeCelkem)} Kč/ha. (Režijní mzdy ${fmtInt(mzdyRezijni)} Kč/ha patří do nepřímých nákladů!)`,
+        formulaMath: `Přímé náklady = Přímý materiál + Ost. přímé náklady + Přímé mzdy + Přímé odpisy`,
+        formulaExcelCZ: `=Primy_material + Ost_prime + Mzdy_prime + Odpisy_prime`,
+        formulaExcelEN: `=Primy_material + Ost_prime + Mzdy_prime + Odpisy_prime`
+      };
+    }
+  },
+  {
+    id: '04_brambory_rentabilita',
+    topic: '04',
+    topicName: 'Cvičení 04 – Náklady a rentabilita',
+    title: 'Zisk na hektar, rentabilita tržeb (výnosů) a rentabilita nákladů (brambory)',
+    generate(isRandom) {
+      const vnHa = isRandom ? randInt(140000, 175000, 1000) : 161892;
+      const trzbyHa = isRandom ? randInt(105000, 150000, 1000) : 114433;
+      const ziskHa = trzbyHa - vnHa;
+      const rentNakladu = (ziskHa / vnHa) * 100;
+      const rentTrzeb = (ziskHa / trzbyHa) * 100;
+
+      return {
+        text: `U pěstování brambor konzumních dosahují vlastní náklady výrobku ${fmtInt(vnHa)} Kč/ha a tržby za výrobky činí ${fmtInt(trzbyHa)} Kč/ha. Vypočtěte rentabilitu nákladů (v %).`,
+        table: {
+          headers: ['Ukazatel', 'Hodnota', 'Jednotka'],
+          rows: [
+            ['Vlastní náklady výrobku', vnHa, 'Kč/ha'],
+            ['Tržby za výrobky', trzbyHa, 'Kč/ha']
+          ]
+        },
+        options: buildOptions(`${fmt(rentNakladu, 2)} %`, [
+          `${fmt(rentTrzeb, 2)} % (rentabilita tržeb/výnosů)`,
+          `${fmt((trzbyHa / vnHa) * 100, 2)} % (poměr tržeb a nákladů)`,
+          `${fmt((vnHa / trzbyHa) * 100, 2)} % (nákladovost)`
+        ]),
+        explanation: `1. Zisk na 1 ha = Tržby − Vlastní náklady = ${fmtInt(trzbyHa)} − ${fmtInt(vnHa)} = ${fmtInt(ziskHa)} Kč/ha.\n2. Rentabilita nákladů = (Zisk / Vlastní náklady) × 100 = (${fmtInt(ziskHa)} / ${fmtInt(vnHa)}) × 100 = ${fmt(rentNakladu, 2)} %.\n(Pozor: Rentabilita tržeb by byla Zisk / Tržby = ${fmt(rentTrzeb, 2)} %.)`,
+        formulaMath: `Rentabilita nákladů = (Tržby - Náklady) / Náklady × 100`,
+        formulaExcelCZ: `=(Trzby - Naklady) / Naklady`,
+        formulaExcelEN: `=(Trzby - Naklady) / Naklady`
+      };
+    }
+  },
+  {
+    id: '04_mleko_souhrnna_rentabilita',
+    topic: '04',
+    topicName: 'Cvičení 04 – Náklady a rentabilita',
+    title: 'Ekonomika mléka: Nákladová rentabilita vs. Souhrnná rentabilita (včetně dotací)',
+    generate(isRandom) {
+      const naklL = isRandom ? randFloat(9.1, 10.8, 2) : 10.30;
+      const cenaL = isRandom ? randFloat(9.5, 11.8, 2) : 11.38;
+      const podporyL = isRandom ? randFloat(1.65, 2.10, 2) : 1.87;
+
+      const naklRent = ((cenaL - naklL) / naklL) * 100;
+      const souhrnRent = ((cenaL - naklL + podporyL) / naklL) * 100;
+      const nakladovost = naklL / cenaL;
+
+      return {
+        text: `V ekonomice výroby mléka činí jednotkové náklady ${fmt(naklL, 2)} Kč/l, realizační cena mléka ${fmt(cenaL, 2)} Kč/l a jednotkové podpory celkem ${fmt(podporyL, 2)} Kč/l. Vypočtěte SOUHRNNOU NÁKLADOVOU RENTABILITU (včetně dotací) v %.`,
+        table: {
+          headers: ['Ukazatel (mléko)', 'Hodnota', 'Jednotka'],
+          rows: [
+            ['Náklady jednotkové', naklL, 'Kč/l'],
+            ['Realizační cena mléka', cenaL, 'Kč/l'],
+            ['Podpory jednotkové celkem', podporyL, 'Kč/l']
+          ]
+        },
+        options: buildOptions(`${fmt(souhrnRent, 2)} %`, [
+          `${fmt(naklRent, 2)} % (pouze nákladová rentabilita bez dotací)`,
+          `${fmt(((cenaL + podporyL - naklL) / (cenaL + podporyL)) * 100, 2)} % (rentabilita výnosů)`,
+          `${fmt(nakladovost * 100, 2)} % (nákladovost)`
+        ]),
+        explanation: `1. Nákladová rentabilita (bez dotací) = (Realizační cena − Náklady) / Náklady = (${fmt(cenaL, 2)} − ${fmt(naklL, 2)}) / ${fmt(naklL, 2)} = ${fmt(naklRent, 2)} %.\n2. Souhrnná rentabilita celkem (s dotacemi) = (Realizační cena − Náklady + Jednotkové podpory) / Náklady = (${fmt(cenaL, 2)} − ${fmt(naklL, 2)} + ${fmt(podporyL, 2)}) / ${fmt(naklL, 2)} = ${fmt(souhrnRent, 2)} %.`,
+        formulaMath: `Souhrnná rentabilita = (Realizační cena - Náklady + Podpory) / Náklady × 100`,
+        formulaExcelCZ: `=(Realizacni_cena - Naklady + Podpory) / Naklady`,
+        formulaExcelEN: `=(Realizacni_cena - Naklady + Podpory) / Naklady`
+      };
+    }
+  },
+  {
+    id: '04_kurata_vejce_dotace',
+    topic: '04',
+    topicName: 'Cvičení 04 – Náklady a rentabilita',
+    title: 'Výkrm kuřat a výroba vajec: Srovnání rentability bez dotací a s dotacemi',
+    generate(isRandom) {
+      const naklKg = isRandom ? randFloat(28.5, 32.5, 2) : 30.92;
+      const cenaKg = isRandom ? randFloat(25.5, 28.5, 2) : 27.29;
+      const podpKg = isRandom ? randFloat(3.2, 4.2, 2) : 3.70;
+
+      const naklRent = ((cenaKg - naklKg) / naklKg) * 100;
+      const souhrnRent = ((cenaKg - naklKg + podpKg) / naklKg) * 100;
+
+      return {
+        text: `U výkrmu kuřat v roce 2022 dosahovaly jednotkové náklady ${fmt(naklKg, 2)} Kč/kg ž. hm., realizační cena byla ${fmt(cenaKg, 2)} Kč/kg ž. hm. a celkové jednotkové podpory činily ${fmt(podpKg, 2)} Kč/kg ž. hm. Jak se změní nákladová rentabilita po započtení dotací (souhrnná rentabilita)?`,
+        table: {
+          headers: ['Ukazatel (výkrm kuřat)', 'Hodnota', 'Jednotka'],
+          rows: [
+            ['Náklady jednotkové', naklKg, 'Kč/kg ž. hm.'],
+            ['Realizační cena', cenaKg, 'Kč/kg ž. hm.'],
+            ['Podpory jednotkové celkem', podpKg, 'Kč/kg ž. hm.']
+          ]
+        },
+        options: buildOptions(`Z ${fmt(naklRent, 2)} % (ztráta) na +${fmt(souhrnRent, 2)} % (zisk)`, [
+          `Z +${fmt(Math.abs(naklRent), 2)} % na +${fmt(souhrnRent + 10, 2)} %`,
+          `Zůstane záporná na ${fmt(naklRent + 2, 2)} %`,
+          `Z ${fmt(naklRent, 2)} % na ${fmt((podpKg / naklKg) * 100, 2)} %`
+        ]),
+        explanation: `• Bez dotací (nákladová rentabilita) = (${fmt(cenaKg, 2)} − ${fmt(naklKg, 2)}) / ${fmt(naklKg, 2)} = ${fmt(naklRent, 2)} % (výroba je bez dotací ztrátová).\n• S dotacemi (souhrnná rentabilita) = (${fmt(cenaKg, 2)} − ${fmt(naklKg, 2)} + ${fmt(podpKg, 2)}) / ${fmt(naklKg, 2)} = +${fmt(souhrnRent, 2)} % (dotace překlopí výrobu do kladné rentability).`,
+        formulaMath: `Nákl. rentabilita = (Cena - Náklady)/Náklady ; Souhrnná = (Cena - Náklady + Podpory)/Náklady`,
+        formulaExcelCZ: `=(Cena - Naklady + Podpory) / Naklady`,
+        formulaExcelEN: `=(Cena - Naklady + Podpory) / Naklady`
+      };
+    }
+  },
+
+  /* -------------------- CVIČENÍ 05: CENY VE VÝROBKOVÉ VERTIKÁLE -------------------- */
+  {
+    id: '05_indexy_bazicky_retezovy',
+    topic: '05',
+    topicName: 'Cvičení 05 – Ceny ve výrobkové vertikále',
+    title: 'Bazický a řetězový (postupný) cenový index (slunečnicové semeno)',
+    generate(isRandom) {
+      const c2020 = isRandom ? randInt(8800, 9500, 5) : 9185;
+      const c2021 = isRandom ? randInt(10800, 11500, 5) : 11145;
+      const c2022 = isRandom ? randInt(13200, 14500, 5) : 13857;
+
+      const bazicky2022 = (c2022 / c2020) * 100;
+      const retezovy2022 = (c2022 / c2021) * 100;
+
+      return {
+        text: `Průměrná roční cena zemědělských výrobců (CZV) slunečnicového semene činila v roce 2020 (bazický rok v ČR) ${fmtInt(c2020)} Kč/t, v roce 2021 ${fmtInt(c2021)} Kč/t a v roce 2022 ${fmtInt(c2022)} Kč/t. Vypočtěte BAZICKÝ INDEX pro rok 2022 (k bázi 2020 = 100 %) a ŘETĚZOVÝ INDEX pro rok 2022.`,
+        table: {
+          headers: ['Rok', 'CZV slunečnicového semene (Kč/t)'],
+          rows: [
+            ['2020 (báze)', c2020],
+            ['2021', c2021],
+            ['2022', c2022]
+          ]
+        },
+        options: buildOptions(`Bazický: ${fmt(bazicky2022, 2)} % | Řetězový: ${fmt(retezovy2022, 2)} %`, [
+          `Bazický: ${fmt(retezovy2022, 2)} % | Řetězový: ${fmt(bazicky2022, 2)} % (prohozené indexy)`,
+          `Bazický: ${fmt((c2020 / c2022) * 100, 2)} % | Řetězový: ${fmt((c2021 / c2022) * 100, 2)} %`,
+          `Bazický: ${fmt(bazicky2022 - 100, 2)} % | Řetězový: ${fmt(retezovy2022 - 100, 2)} %`
+        ]),
+        explanation: `• Bazický index (vztahuje se vždy k pevnému základnímu roku 2020) = (Cena_2022 / Cena_2020) × 100 = (${fmtInt(c2022)} / ${fmtInt(c2020)}) × 100 = ${fmt(bazicky2022, 2)} %.\n• Řetězový index (vztahuje se vždy k bezprostředně předchozímu roku 2021) = (Cena_2022 / Cena_2021) × 100 = (${fmtInt(c2022)} / ${fmtInt(c2021)}) × 100 = ${fmt(retezovy2022, 2)} %.`,
+        formulaMath: `I_bazický = (P_t / P_0) × 100 ; I_řetězový = (P_t / P_{t-1}) × 100`,
+        formulaExcelCZ: `=Cena_2022 / $Cena_$2020   (bazický) | =Cena_2022 / Cena_2021   (řetězový)`,
+        formulaExcelEN: `=Cena_2022 / $Cena_$2020   (bazický) | =Cena_2022 / Cena_2021   (řetězový)`
+      };
+    }
+  },
+  {
+    id: '05_vertikala_podily_marze',
+    topic: '05',
+    topicName: 'Cvičení 05 – Ceny ve výrobkové vertikále',
+    title: 'Podíl CZV ve spotřebitelské ceně (SC) a cenové rozpětí ve vertikále pšenice–mouka',
+    generate(isRandom) {
+      const czv = isRandom ? randFloat(4.8, 7.6, 2) : 7.53; // Kč/kg (leden 2023)
+      const cpv = isRandom ? randFloat(11.5, 13.8, 2) : 13.14; // Kč/kg
+      const sc = isRandom ? randFloat(17.5, 22.8, 2) : 22.16; // Kč/kg
+
+      const podilCzvSc = (czv / sc) * 100;
+      const podilCzvCpv = (czv / cpv) * 100;
+      const marzeObchod = sc - cpv;
+
+      return {
+        text: `Ve výrobkové vertikále pšenice → pšeničná mouka hladká (leden 2023) činí cena zemědělských výrobců (CZV) ${fmt(czv, 2)} Kč/kg, cena průmyslových výrobců (CPV) ${fmt(cpv, 2)} Kč/kg a spotřebitelská cena (SC) ${fmt(sc, 2)} Kč/kg. Určete podíl CZV na konečné spotřebitelské ceně (v %) a obchodní marži mezi CPV a SC (v Kč/kg).`,
+        table: {
+          headers: ['Článek vertikály', 'Cena (Kč/kg)'],
+          rows: [
+            ['CZV (zemědělský výrobce)', czv],
+            ['CPV (průmyslový zpracovatel / mlýn)', cpv],
+            ['SC (spotřebitelská cena)', sc]
+          ]
+        },
+        options: buildOptions(`Podíl CZV v SC: ${fmt(podilCzvSc, 2)} % | Marže (SC − CPV): ${fmt(marzeObchod, 2)} Kč/kg`, [
+          `Podíl CZV v SC: ${fmt(podilCzvCpv, 2)} % | Marže (SC − CPV): ${fmt(cpv - czv, 2)} Kč/kg`,
+          `Podíl CZV v SC: ${fmt((cpv / sc) * 100, 2)} % | Marže (SC − CPV): ${fmt(sc - czv, 2)} Kč/kg`,
+          `Podíl CZV v SC: ${fmt((sc / czv) * 100, 2)} % | Marže (SC − CPV): ${fmt(marzeObchod, 2)} Kč/kg`
+        ]),
+        explanation: `1. Podíl ceny zemědělského výrobce na spotřebitelské ceně = (CZV / SC) × 100 = (${fmt(czv, 2)} / ${fmt(sc, 2)}) × 100 = ${fmt(podilCzvSc, 2)} %.\n2. Cenové rozpětí (marže) mezi zpracovatelem a obchodem = SC − CPV = ${fmt(sc, 2)} − ${fmt(cpv, 2)} = ${fmt(marzeObchod, 2)} Kč/kg.`,
+        formulaMath: `Podíl CZV v SC = (CZV / SC) × 100 ; Obchodní rozpětí = SC - CPV`,
+        formulaExcelCZ: `=CZV / SC   |   =SC - CPV`,
+        formulaExcelEN: `=CZV / SC   |   =SC - CPV`
+      };
+    }
+  },
+  {
+    id: '05_teorie_marketingovy_rok_nuzky',
+    topic: '05',
+    topicName: 'Cvičení 05 – Ceny ve výrobkové vertikále',
+    title: 'Teorie vertikály: Marketingový rok vs. kalendářní rok & cenové nůžky',
+    generate(isRandom) {
+      const variant = isRandom ? randInt(1, 2, 1) : 1;
+      if (variant === 1) {
+        return {
+          text: `Proč se u cen zemědělských komodit (např. obilovin) v agrární ekonomice používá tzv. marketingový (hospodářský) rok místo kalendářního a kdy bývá výkupní cena pšenice obvykle nejnižší?`,
+          table: null,
+          options: buildOptions(
+            `Kopíruje sklizňový cyklus (od sklizně do další sklizně); nejnižší cena je v době sklizně (červenec–září) kvůli převisu nabídky.`,
+            [
+              `Slouží pouze k daňové optimalizaci; nejnižší cena je v lednu kvůli poklesu poptávky pekáren.`,
+              `Začíná vždy 1. ledna; nejnižší cena je na jaře (duben–květen) před setím.`,
+              `Zahrnuje vždy 18 měsíců; cena obilovin je během celého marketingového roku fixní.`
+            ]
+          ),
+          explanation: `Marketingový (hospodářský) rok u rostlinných komodit začíná sklizní nové úrody (u obilovin v ČR od 1. 7. do 30. 6. následujícího roku), aby zachytil celý prodej jedné sklizně. Během sklizně (léto) je na trhu největší nabídka a podniky bez skladovacích kapacit prodávají ihned, proto je cena nejnižší. Na jaře naopak cena roste (započítávají se náklady na skladování a úbytek zásob).`,
+          formulaMath: `Sezónní cenové rozpětí = Cena_jaro - Cena_sklizeň (odráží náklady skladování)`,
+          formulaExcelCZ: `=MAX(rozsah_cen) - MIN(rozsah_cen)`,
+          formulaExcelEN: `=MAX(rozsah_cen) - MIN(rozsah_cen)`
+        };
+      } else {
+        return {
+          text: `Co v zemědělské ekonomice označuje pojem „rozevírající se cenové nůžky“ (např. při srovnání indexů cen vstupů do zemědělství a cen zemědělských výrobců CZV)?`,
+          table: null,
+          options: buildOptions(
+            `Situaci, kdy ceny vstupů do zemědělství rostou rychleji (nebo klesají pomaleji) než výkupní ceny zemědělských výrobců (CZV), což snižuje důchodovost zemědělců.`,
+            [
+              `Situaci, kdy zemědělci prodávají komodity dráž než koneční spotřebitelé v supermarketech.`,
+              `Rozdíl mezi sazbou DPH u potravin a sazbou daně z příjmu právnických osob.`,
+              `Stav, kdy se bazický a řetězový index v jednom roce přesně rovnají 100 %.`
+            ]
+          ),
+          explanation: `Rozevírající se cenové nůžky nastávají tehdy, když se nůžky mezi náklady (cenami vstupů – hnojiva, energie, osiva) a tržbami (CZV) rozevírají v neprospěch prvovýrobců (vstupy rostou rychleji než CZV, případně CZV klesají výrazněji než vstupy, jako v letech 2023–2024).`,
+          formulaMath: `Cenové nůžky: Index cen vstupů > Index cen zemědělských výrobců (CZV)`,
+          formulaExcelCZ: `=Index_CZV - Index_vstupu`,
+          formulaExcelEN: `=Index_CZV - Index_vstupu`
+        };
+      }
+    }
+  }
+];
+
+/* ============================================================================
+   DATA PRO TRENAŽÉR PŘÍMÝCH A NEPŘÍMÝCH NÁKLADŮ (CVIČENÍ 04)
+   ============================================================================ */
+const COST_ITEMS = [
+  { name: '1. Nakoupená osiva a sadba', type: 'direct', note: 'Přímý materiál – jednoznačně na hektar dané plodiny.' },
+  { name: '2. Vlastní osiva a sadba', type: 'direct', note: 'Přímý materiál (oceněný ve vnitropodnikových cenách).' },
+  { name: '3. Nakoupená hnojiva', type: 'direct', note: 'Přímý materiál aplikovaný na konkrétní plodinu.' },
+  { name: '4. Vlastní hnojiva (hnůj, kejda)', type: 'direct', note: 'Přímý materiál – spotřebováno pro danou plodinu.' },
+  { name: '5. Prostředky ochrany rostlin', type: 'direct', note: 'Přímý materiál (herbicidy, fungicidy, insekticidy).' },
+  { name: '6. Ostatní přímý materiál (pytle, palety, oleje)', type: 'direct', note: 'Přímý materiál spotřebovaný přímo při výrobě/balení.' },
+  { name: '7. Ostatní přímé náklady a služby (pachtovné, agroslužby)', type: 'direct', note: 'Lze přímo přiřadit konkrétní plodině / pozemku.' },
+  { name: '8a. Pracovní náklady – přímé (obsluha strojů při pěstování)', type: 'direct', note: 'Přímé mzdy vázané přímo na technologické operace plodiny.' },
+  { name: '8b. Pracovní náklady – pomocných činností a režijní', type: 'indirect', note: 'Společné pro více výkonů / správu → nepřímé!' },
+  { name: '9. Odpisy dlouhodobého majetku – přímé (speciální stroje)', type: 'direct', note: 'Přímé odpisy jednoúčelové techniky (např. bramborový kombajn).' },
+  { name: '10. Náklady pomocných činností (dílny, doprava, sušička)', type: 'indirect', note: 'Nepřímé – rozvrhují se podle výkonů (km, Mth, t).' },
+  { name: '11. Výrobní režie', type: 'indirect', note: 'Nepřímé náklady společné pro rostlinnou / živočišnou výrobu.' },
+  { name: '12. Správní režie (vedení podniku, účtárna)', type: 'indirect', note: 'Nepřímé celopodnikové náklady.' }
+];
+
+/* ============================================================================
+   STAV APLIKACE A LOGIKA KVÍZU
+   ============================================================================ */
+let state = {
+  questions: [],
+  currentIndex: 0,
+  score: 0,
+  answered: false,
+  history: [],
+  startTime: null,
+  timerInterval: null,
+  secondsLeft: 0,
+  hasTimer: false,
+  numMode: 'fixed'
+};
+
+function toggleAllTopics(checked) {
+  document.querySelectorAll('.topic-cb').forEach(cb => cb.checked = checked);
+}
+
+function toggleTimerInput() {
+  const on = document.getElementById('timerToggle').checked;
+  document.getElementById('timerConfig').classList.toggle('hidden', !on);
+}
+
+function switchView(viewId) {
+  ['viewSetup', 'viewClassifier', 'viewQuiz', 'viewSummary'].forEach(id => {
+    document.getElementById(id).classList.toggle('hidden', id !== viewId);
+  });
+  const inQuiz = (viewId === 'viewQuiz');
+  document.getElementById('headerScore').classList.toggle('hidden', !inQuiz);
+  document.getElementById('btnHomeTop').classList.toggle('hidden', viewId === 'viewSetup');
+  if (!inQuiz) {
+    stopTimer();
+    document.getElementById('headerTimer').classList.add('hidden');
+  }
+}
+
+function goHome() {
+  stopTimer();
+  switchView('viewSetup');
+}
+
+function startQuiz(customQuestions = null) {
+  const selectedTopics = Array.from(document.querySelectorAll('.topic-cb:checked')).map(cb => cb.value);
+  if (!customQuestions && selectedTopics.length === 0) {
+    alert('Vyber prosím alespoň jeden okruh ke zkoušení.');
+    return;
+  }
+
+  const numMode = document.querySelector('input[name="numMode"]:checked').value;
+  const orderMode = document.querySelector('input[name="orderMode"]:checked').value;
+  const hasTimer = document.getElementById('timerToggle').checked;
+  const mins = Math.max(1, parseInt(document.getElementById('timerMinutes').value || '25', 10));
+
+  let qs = [];
+  if (customQuestions) {
+    qs = customQuestions;
+  } else {
+    const filteredGens = QUESTION_GENERATORS.filter(g => selectedTopics.includes(g.topic));
+    qs = filteredGens.map(g => ({
+      meta: g,
+      data: g.generate(numMode === 'random')
+    }));
+    if (orderMode === 'shuffle') {
+      for (let i = qs.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [qs[i], qs[j]] = [qs[j], qs[i]];
+      }
+    }
+  }
+
+  state = {
+    questions: qs,
+    currentIndex: 0,
+    score: 0,
+    answered: false,
+    history: [],
+    startTime: Date.now(),
+    timerInterval: null,
+    secondsLeft: mins * 60,
+    hasTimer: hasTimer,
+    numMode: numMode
+  };
+
+  updateHeaderScore();
+  switchView('viewQuiz');
+
+  if (hasTimer) {
+    document.getElementById('headerTimer').classList.remove('hidden');
+    document.getElementById('headerTimer').classList.remove('timer-warn');
+    renderTimer();
+    state.timerInterval = setInterval(() => {
+      state.secondsLeft--;
+      renderTimer();
+      if (state.secondsLeft <= 0) {
+        stopTimer();
+        showToast('⏰ Čas vypršel! Test byl automaticky vyhodnocen.');
+        showSummary();
+      }
+    }, 1000);
+  }
+
+  renderQuestion();
+}
+
+function renderTimer() {
+  const m = Math.floor(Math.max(0, state.secondsLeft) / 60);
+  const s = Math.max(0, state.secondsLeft) % 60;
+  document.getElementById('timerText').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  if (state.secondsLeft <= 60) {
+    document.getElementById('headerTimer').classList.add('timer-warn');
+  }
+}
+
+function stopTimer() {
+  if (state.timerInterval) {
+    clearInterval(state.timerInterval);
+    state.timerInterval = null;
+  }
+}
+
+function updateHeaderScore() {
+  document.getElementById('scoreText').textContent = `${state.score} / ${state.questions.length}`;
+}
+
+function renderQuestion() {
+  const item = state.questions[state.currentIndex];
+  const q = item.data;
+  state.answered = false;
+
+  document.getElementById('qTopicBadge').textContent = item.meta.topicName;
+  document.getElementById('qModeBadge').textContent = state.numMode === 'random' ? 'Náhodná čísla' : 'Originální čísla';
+  document.getElementById('qIndexText').textContent = state.currentIndex + 1;
+  document.getElementById('qTotalText').textContent = state.questions.length;
+
+  const pct = (state.currentIndex / state.questions.length) * 100;
+  document.getElementById('progressBar').style.width = `${pct}%`;
+
+  document.getElementById('qTitle').textContent = item.meta.title;
+  document.getElementById('qBody').textContent = q.text;
+
+  // Tabulka
+  const tableWrap = document.getElementById('qTableWrap');
+  const tableCont = document.getElementById('qTableContainer');
+  if (q.table) {
+    tableWrap.classList.remove('hidden');
+    let html = '<table class="data-table"><thead><tr>';
+    q.table.headers.forEach(h => html += `<th>${h}</th>`);
+    html += '</tr></thead><tbody>';
+    q.table.rows.forEach(row => {
+      html += '<tr>';
+      row.forEach((cell, idx) => {
+        const isNum = typeof cell === 'number';
+        html += `<td class="${isNum ? 'num' : ''}">${isNum ? cell.toLocaleString('cs-CZ') : cell}</td>`;
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    tableCont.innerHTML = html;
+  } else {
+    tableWrap.classList.add('hidden');
+  }
+
+  // Možnosti A, B, C, D
+  const letters = ['A', 'B', 'C', 'D'];
+  const optCont = document.getElementById('qOptions');
+  optCont.innerHTML = '';
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="opt-letter">${letters[idx]}</span><span>${opt.text}</span>`;
+    btn.onclick = () => selectAnswer(idx);
+    optCont.appendChild(btn);
+  });
+
+  document.getElementById('qFeedback').classList.add('hidden');
+  document.getElementById('btnNext').classList.add('hidden');
+}
+
+function selectAnswer(chosenIdx) {
+  if (state.answered) return;
+  state.answered = true;
+
+  const item = state.questions[state.currentIndex];
+  const q = item.data;
+  const chosenOpt = q.options[chosenIdx];
+  const correctOpt = q.options.find(o => o.isCorrect);
+  const isCorrect = chosenOpt.isCorrect;
+
+  if (isCorrect) state.score++;
+  updateHeaderScore();
+
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach((btn, idx) => {
+    btn.disabled = true;
+    if (q.options[idx].isCorrect) btn.classList.add('correct');
+    else if (idx === chosenIdx) btn.classList.add('wrong');
+  });
+
+  const fbBox = document.getElementById('qFeedback');
+  fbBox.classList.remove('hidden', 'is-correct', 'is-wrong');
+  fbBox.classList.add(isCorrect ? 'is-correct' : 'is-wrong');
+
+  document.getElementById('fbTitle').textContent = isCorrect
+    ? '✅ Správně!'
+    : `❌ Chyba – správná odpověď je: ${correctOpt.text}`;
+  document.getElementById('fbExplanation').textContent = q.explanation;
+  document.getElementById('fbFormulas').innerHTML = `
+    <div><strong>📐 Matematický vzorec:</strong> ${q.formulaMath}</div>
+    <div><strong>📗 Excel (CZ):</strong> <code>${q.formulaExcelCZ}</code></div>
+    <div><strong>📘 Excel (EN):</strong> <code>${q.formulaExcelEN}</code></div>
+  `;
+
+  state.history.push({
+    topic: item.meta.topicName,
+    title: item.meta.title,
+    questionText: q.text,
+    userAnswer: chosenOpt.text,
+    correctAnswer: correctOpt.text,
+    isCorrect: isCorrect,
+    explanation: q.explanation,
+    formulaCZ: q.formulaExcelCZ,
+    rawItem: item
+  });
+
+  const btnNext = document.getElementById('btnNext');
+  btnNext.classList.remove('hidden');
+  btnNext.textContent = (state.currentIndex + 1 === state.questions.length)
+    ? '📊 Zobrazit vyhodnocení →'
+    : 'Další příklad →';
+}
+
+function nextQuestion() {
+  state.currentIndex++;
+  if (state.currentIndex < state.questions.length) {
+    renderQuestion();
+  } else {
+    showSummary();
+  }
+}
+
+function finishQuizEarly() {
+  if (state.history.length === 0) {
+    goHome();
+    return;
+  }
+  showSummary();
+}
+
+function showSummary() {
+  stopTimer();
+  switchView('viewSummary');
+
+  const total = state.history.length;
+  const correct = state.history.filter(h => h.isCorrect).length;
+  const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+  const elapsedSec = Math.floor((Date.now() - state.startTime) / 1000);
+  const mins = Math.floor(elapsedSec / 60);
+  const secs = elapsedSec % 60;
+
+  let grade = 'Nedostatečně';
+  if (pct >= 90) grade = '1 (Výborně)';
+  else if (pct >= 75) grade = '2 (Velmi dobře)';
+  else if (pct >= 60) grade = '3 (Dobře)';
+
+  document.getElementById('statScore').textContent = `${correct} / ${total}`;
+  document.getElementById('statPercent').textContent = `${pct} %`;
+  document.getElementById('statTime').textContent = `${mins}:${String(secs).padStart(2, '0')}`;
+  document.getElementById('statGrade').textContent = grade;
+
+  const wrongItems = state.history.filter(h => !h.isCorrect);
+  const btnRetry = document.getElementById('btnRetryWrong');
+  if (wrongItems.length > 0) {
+    btnRetry.classList.remove('hidden');
+    btnRetry.textContent = `🔁 Zopakovat jen chybné otázky (${wrongItems.length})`;
+  } else {
+    btnRetry.classList.add('hidden');
+  }
+
+  const revCont = document.getElementById('reviewList');
+  revCont.innerHTML = '';
+  state.history.forEach((h, i) => {
+    const div = document.createElement('div');
+    div.className = `review-item ${h.isCorrect ? 'ok' : 'bad'}`;
+    div.innerHTML = `
+      <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+        <strong>${i + 1}. ${h.title}</strong>
+        <span style="font-size:0.82rem; font-weight:700; color:${h.isCorrect ? 'var(--success)' : 'var(--danger)'};">
+          ${h.isCorrect ? '✅ Správně' : '❌ Chyba'}
+        </span>
+      </div>
+      <div style="font-size:0.88rem; color:var(--text-muted); margin-bottom:6px;">${h.questionText}</div>
+      <div style="font-size:0.9rem;">
+        <strong>Tvá odpověď:</strong> ${h.userAnswer}<br/>
+        ${!h.isCorrect ? `<strong>Správná odpověď:</strong> <span style="color:var(--success); font-weight:700;">${h.correctAnswer}</span><br/>` : ''}
+        <span style="font-size:0.84rem; color:var(--text-muted);">Vzorec Excel: <code>${h.formulaCZ}</code></span>
+      </div>
+    `;
+    revCont.appendChild(div);
+  });
+}
+
+function retryWrongQuestions() {
+  const wrongQs = state.history.filter(h => !h.isCorrect).map(h => h.rawItem);
+  if (wrongQs.length > 0) {
+    startQuiz(wrongQs);
+  }
+}
+
+function copyCurrentTable() {
+  const q = state.questions[state.currentIndex].data;
+  if (!q.table) return;
+  const lines = [];
+  lines.push(q.table.headers.join('\t'));
+  q.table.rows.forEach(r => {
+    lines.push(r.map(v => typeof v === 'number' ? String(v).replace('.', ',') : v).join('\t'));
+  });
+  navigator.clipboard.writeText(lines.join('\n')).then(() => {
+    showToast('📋 Tabulka zkopírována! Stačí vložit do Excelu (Ctrl+V).');
+  });
+}
+
+/* ============================================================================
+   TRENAŽÉR PŘÍMÝCH VS. NEPŘÍMÝCH NÁKLADŮ (CVIČENÍ 04)
+   ============================================================================ */
+let classifierChoices = {};
+
+function openClassifier() {
+  classifierChoices = {};
+  switchView('viewClassifier');
+  const cont = document.getElementById('classifierList');
+  cont.innerHTML = '';
+  COST_ITEMS.forEach((item, idx) => {
+    const row = document.createElement('div');
+    row.className = 'cost-row';
+    row.id = `cost-row-${idx}`;
+    row.innerHTML = `
+      <div>
+        <strong>${item.name}</strong>
+        <div id="cost-note-${idx}" class="hidden" style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">${item.note}</div>
+      </div>
+      <div class="cost-btns">
+        <button type="button" id="btn-dir-${idx}" class="tag-btn" onclick="setCostChoice(${idx}, 'direct')">Přímé</button>
+        <button type="button" id="btn-ind-${idx}" class="tag-btn" onclick="setCostChoice(${idx}, 'indirect')">Nepřímé</button>
+      </div>
+    `;
+    cont.appendChild(row);
+  });
+  document.getElementById('classifierResult').classList.add('hidden');
+}
+
+function setCostChoice(idx, val) {
+  classifierChoices[idx] = val;
+  document.getElementById(`btn-dir-${idx}`).classList.toggle('active-direct', val === 'direct');
+  document.getElementById(`btn-ind-${idx}`).classList.toggle('active-indirect', val === 'indirect');
+}
+
+function resetClassifier() {
+  openClassifier();
+}
+
+function checkClassifier() {
+  let ok = 0;
+  COST_ITEMS.forEach((item, idx) => {
+    const row = document.getElementById(`cost-row-${idx}`);
+    const note = document.getElementById(`cost-note-${idx}`);
+    note.classList.remove('hidden');
+    if (classifierChoices[idx] === item.type) {
+      ok++;
+      row.style.borderColor = 'var(--success)';
+      row.style.background = 'var(--success-bg)';
+    } else {
+      row.style.borderColor = 'var(--danger)';
+      row.style.background = 'var(--danger-bg)';
+    }
+  });
+  const res = document.getElementById('classifierResult');
+  res.classList.remove('hidden', 'is-correct', 'is-wrong');
+  res.classList.add(ok === COST_ITEMS.length ? 'is-correct' : 'is-wrong');
+  res.innerHTML = `<div class="feedback-title">Výsledek rozřazení: ${ok} z ${COST_ITEMS.length} položek správně</div>
+  <div>Tip ke zkoušce: Jediný chyták v kalkulaci jsou <strong>Mzdové a osobní náklady</strong>, které se dělí na <em>přímé</em> (obsluha strojů u plodiny) a <em>pomocných činností a režijní</em> (nepřímé).</div>`;
+}
+
+/* ============================================================================
+   EXPORT DO MICROSOFT EXCELU (.XLSX) POMOCÍ SHEETJS
+   ============================================================================ */
+function exportUserResultsExcel() {
+  if (typeof XLSX === 'undefined') {
+    alert('Knihovna pro export do Excelu se nenačetla. Zkontroluj připojení k internetu.');
+    return;
+  }
+  const wb = XLSX.utils.book_new();
+
+  // List 1: Souhrn
+  const total = state.history.length;
+  const correct = state.history.filter(h => h.isCorrect).length;
+  const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+  const summaryRows = [
+    ['VÝSLEDKY TESTU – EKONOMIKA AGRÁRNÍHO SEKTORU'],
+    ['Datum vyhodnocení', new Date().toLocaleString('cs-CZ')],
+    ['Režim čísel', state.numMode === 'random' ? 'Náhodná čísla' : 'Originální čísla ze cvičení'],
+    ['Počet zodpovězených otázek', total],
+    ['Správně', correct],
+    ['Chybně', total - correct],
+    ['Úspěšnost (%)', pct + ' %']
+  ];
+  const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+  wsSummary['!cols'] = [{ wch: 30 }, { wch: 35 }];
+  XLSX.utils.book_append_sheet(wb, wsSummary, 'Souhrn_testu');
+
+  // List 2: Detail otázek
+  const detailRows = [
+    ['Č.', 'Okruh', 'Název příkladu', 'Zadání', 'Tvá odpověď', 'Správná odpověď', 'Hodnocení', 'Vzorec v Excelu (CZ)', 'Vysvětlení postupu']
+  ];
+  state.history.forEach((h, idx) => {
+    detailRows.push([
+      idx + 1,
+      h.topic,
+      h.title,
+      h.questionText,
+      h.userAnswer,
+      h.correctAnswer,
+      h.isCorrect ? 'SPRÁVNĚ' : 'CHYBA',
+      h.formulaCZ,
+      h.explanation
+    ]);
+  });
+  const wsDetail = XLSX.utils.aoa_to_sheet(detailRows);
+  wsDetail['!cols'] = [
+    { wch: 5 }, { wch: 28 }, { wch: 34 }, { wch: 55 },
+    { wch: 30 }, { wch: 30 }, { wch: 12 }, { wch: 32 }, { wch: 60 }
+  ];
+  XLSX.utils.book_append_sheet(wb, wsDetail, 'Detail_odpovedi');
+
+  XLSX.writeFile(wb, 'Vysledek_testu_EAS.xlsx');
+  showToast('📥 Soubor Vysledek_testu_EAS.xlsx byl stažen!');
+}
+
+function exportReferenceExcel() {
+  if (typeof XLSX === 'undefined') {
+    alert('Knihovna pro export do Excelu se nenačetla. Zkontroluj připojení k internetu.');
+    return;
+  }
+  const wb = XLSX.utils.book_new();
+
+  // Přehled všech vzorových příkladů (originální čísla ze cvičení)
+  const overviewRows = [
+    ['VZOROVĚ VYPOČÍTANÉ PŘÍKLADY S VYSVĚTLENÍM – EKONOMIKA AGRÁRNÍHO SEKTORU (CVIČENÍ 02–05)'],
+    ['Cvičení', 'Název příkladu', 'Zadání příkladu', 'Správný výsledek', 'Matematický vzorec', 'Vzorec v Excelu (CZ)', 'Vzorec v Excelu (EN)', 'Podrobný postup výpočtu']
+  ];
+
+  QUESTION_GENERATORS.forEach(gen => {
+    const sample = gen.generate(false);
+    const correctOpt = sample.options.find(o => o.isCorrect);
+    overviewRows.push([
+      gen.topicName,
+      gen.title,
+      sample.text,
+      correctOpt ? correctOpt.text : '',
+      sample.formulaMath,
+      sample.formulaExcelCZ,
+      sample.formulaExcelEN,
+      sample.explanation
+    ]);
+  });
+
+  const wsAll = XLSX.utils.aoa_to_sheet(overviewRows);
+  wsAll['!cols'] = [
+    { wch: 28 }, { wch: 36 }, { wch: 58 }, { wch: 28 },
+    { wch: 35 }, { wch: 32 }, { wch: 32 }, { wch: 65 }
+  ];
+  XLSX.utils.book_append_sheet(wb, wsAll, 'Vzorove_priklady_02_05');
+
+  // List pro Cvičení 04: Přímé vs. Nepřímé náklady
+  const costRows = [
+    ['CVIČENÍ 04 – ROZDĚLENÍ NÁKLADŮ NA PŘÍMÉ A NEPŘÍMÉ (KALKULAČNÍ VZOREC)'],
+    ['Položka nákladů', 'Kategorie', 'Vysvětlení a pravidlo pro zařazení']
+  ];
+  COST_ITEMS.forEach(c => {
+    costRows.push([
+      c.name,
+      c.type === 'direct' ? 'PŘÍMÉ NÁKLADY' : 'NEPŘÍMÉ NÁKLADY',
+      c.note
+    ]);
+  });
+  const wsCosts = XLSX.utils.aoa_to_sheet(costRows);
+  wsCosts['!cols'] = [{ wch: 48 }, { wch: 22 }, { wch: 55 }];
+  XLSX.utils.book_append_sheet(wb, wsCosts, '04_Prime_vs_Neprime');
+
+  // List s klíčovými vzorci z Excelu
+  const formulaRows = [
+    ['PŘEHLED KLÍČOVÝCH VZORCŮ PRO ZKOUŠKU V EXCELU'],
+    ['Cvičení', 'Ukazatel / Metoda', 'Vzorec / Funkce v Excelu', 'Poznámka / Chyták'],
+    ['02 – Kapitál', 'Vstupní cena při dotaci', '=Porizovaci_cena - Dotace', 'Dotace se odečítá před výpočtem odpisů!'],
+    ['02 – Kapitál', 'Odpis metodou stálého procenta', '=(1-(Zbytkova_cena/Vstupni_cena)^(1/Pocet_let))*Zustatkova_cena', 'V 1. roce se násobí Vstupní cenou, v dalších letech Zůstatkovou cenou.'],
+    ['02 – Kapitál', 'Odpis sumací čísel (progresivní)', '=Vstupni_cena * (Rok / SUMA(1:N))', 'SYD pro 5 let = 1+2+3+4+5 = 15. Progresivní: 1/15, 2/15... Degresivní: 5/15, 4/15...'],
+    ['02 – Kapitál', 'Anuitní odpis', '=PLATBA(sazba; pper; -VC) - (Zustatkova_cena * sazba)', 'V anglickém Excelu funkce PMT. Anuita = úrok + odpis.'],
+    ['02 – Práce', 'Produktivita práce (AWU)', '=PZO / Pocet_AWU', 'Produkce zemědělského odvětví / přepočtení pracovníci AWU.'],
+    ['03 – Půda', 'Orientační tržní cena půdy', '=((Vynosy - Naklady) * (1 - Dan) / Urok) * Vymera', 'Nezapomenout zdanit hrubý výsledek (1 - 0,20) a vynásobit výměrou v ha!'],
+    ['03 – Půda', 'HRRE plodiny', '=Vynos * Cena - (Norm_naklad * 1,10)', 'Normativní zisk 10 % se přičítá k normativním nákladům (pokud zadání říká).'],
+    ['03 – Půda', 'Úřední cena půdy (ÚCZP)', '=(HRRE_vazeny * (1 - Dan) / Urok) + 20000', 'BCZP (bazická cena) = 20 000 Kč/ha.'],
+    ['03 – Půda', 'Pachtovné z BPEJ', '=Cena_BPEJ_m2 * (Vymera_ha * 10000) * Sazba_pachtu', '1 ha = 10 000 m².'],
+    ['03 – Půda', 'Daň z nemovitosti (orná půda)', '=Katastralni_cena_ha * (Vymera_m2 / 10000) * 1,35%', 'Orná půda = 1,35 %, TTP = 0,45 %.'],
+    ['03 – Půda', 'Poplatek za odnětí ze ZPF', '=Cena_BPEJ_m2 * Vymera_m2 * Koeficient_tridy', 'Třídy ochrany: I.=9, II.=6, III.=4, IV.=3, V.=3.'],
+    ['04 – Rentabilita', 'Nákladová rentabilita (bez dotací)', '=(Realizacni_cena - Naklady) / Naklady', 'Vyjadřuje zisk na 1 Kč nákladů (v %).'],
+    ['04 – Rentabilita', 'Souhrnná rentabilita (s dotacemi)', '=(Realizacni_cena - Naklady + Podpory) / Naklady', 'Započítává jednotkové podpory (dotace).'],
+    ['04 – Rentabilita', 'Nákladovost', '=Naklady / Trzby  (nebo Naklady / Realizacni_cena)', 'Kolik Kč nákladů připadá na 1 Kč tržeb (nad 1,0 = ztráta).'],
+    ['05 – Vertikála', 'Bazický index', '=Cena_t / $Cena_$baze', 'Vždy děleno stejným základním rokem (v ČR 2024 je báze rok 2020).'],
+    ['05 – Vertikála', 'Řetězový index', '=Cena_t / Cena_predchozi_rok', 'Meziroční změna oproti předchozímu roku.'],
+    ['05 – Vertikála', 'Podíl CZV ve spotřebitelské ceně', '=CZV / SC', 'Zemědělský podíl na konečné ceně pro spotřebitele.']
+  ];
+  const wsFormulas = XLSX.utils.aoa_to_sheet(formulaRows);
+  wsFormulas['!cols'] = [{ wch: 18 }, { wch: 32 }, { wch: 52 }, { wch: 55 }];
+  XLSX.utils.book_append_sheet(wb, wsFormulas, 'Prehled_vzorcu_Excel');
+
+  XLSX.writeFile(wb, 'Vzorove_priklady_EAS.xlsx');
+  showToast('📘 Soubor Vzorove_priklady_EAS.xlsx byl stažen!');
+}
+</script>
+</body>
+</html>
